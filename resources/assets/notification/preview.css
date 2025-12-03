@@ -1,0 +1,11 @@
+@charset "utf-8";
+.outlook {border: 5px solid var(--color-gray-100); border-top: 0;}
+.outlook-head {background: var(--color-gray-100); padding: 1rem;}
+.outlook-body {padding: 1rem;}
+.outlook-body iframe {width: 100%; min-height: 450px;}
+.outlook-attachments {display: flex; align-items: flex-start; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem;}
+.outlook-attachment {border: 1px solid var(--color-gray-300); padding: .5rem;}
+
+.smartphone {border: 5px solid var(--color-gray-100); border-radius: 1rem; max-width: 300px; height: 500px;}
+.smartphone-head {background: var(--color-gray-100); padding: 1rem;}
+.smartphone-body {padding: 1rem;}

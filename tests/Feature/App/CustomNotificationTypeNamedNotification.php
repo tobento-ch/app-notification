@@ -1,0 +1,97 @@
+<?php
+
+/**
+ * TOBENTO
+ *
+ * @copyright   Tobias Strub, TOBENTO
+ * @license     MIT License, see LICENSE file distributed with this source code.
+ * @author      Tobias Strub
+ * @link        https://www.tobento.ch
+ */
+
+declare(strict_types=1);
+ 
+namespace Tobento\App\Notification\Test\Feature\App;
+
+use Psr\Container\ContainerInterface;
+use Tobento\App\Notification\Placeholder\GreetingPlaceholder;
+use Tobento\App\Notification\Placeholder\Placeholder;
+use Tobento\App\Notification\Placeholder\Placeholders;
+use Tobento\App\Notification\Placeholder\PlaceholdersInterface;
+use Tobento\App\Notification\Type\AbstractCustomNotification;
+use Tobento\App\User\Web\Notification\ResetPassword;
+use Tobento\App\User\Web\Token;
+use Tobento\App\Notification\NotificationEntityInterface;
+use Tobento\Service\Notifier\NotificationInterface;
+use function Tobento\App\Translation\trans;
+
+class CustomNotificationTypeNamedNotification extends AbstractCustomNotification
+{
+    /**
+     * Returns the name.
+     *
+     * @return string
+     */
+    public function name(): string
+    {
+        return 'custom.named.notification';
+    }
+    
+    /**
+     * Returns the title.
+     *
+     * @return string
+     */
+    public function title(): string
+    {
+        return 'Custom Named Notification';
+    }
+    
+    /**
+     * Returns the notification name which to replace or null if not supported.
+     *
+     * @return null|string
+     */
+    public function replacesNotification(): null|string
+    {
+        return 'welcome';
+    }
+    
+    /**
+     * Returns true if a preview notification exists, otherwise false.
+     *
+     * @return bool
+     */
+    public function hasPreviewNotification(): bool
+    {
+        return true;
+    }
+    
+    /**
+     * Create a preview notification.
+     *
+     * @param ContainerInterface $container
+     * @param NotificationEntityInterface $entity
+     * @return null|NotificationInterface
+     */
+    public function createPreviewNotification(ContainerInterface $container, NotificationEntityInterface $entity): null|NotificationInterface
+    {
+        return null;
+    }
+
+    /**
+     * Returns the configured placeholders.
+     *
+     * @return PlaceholdersInterface
+     */
+    public function configurePlaceholders(): PlaceholdersInterface
+    {
+        return new Placeholders(
+            new Placeholder(
+                key: 'foo',
+                value: 'Thomas',
+            ),
+            new GreetingPlaceholder(),
+        );
+    }
+}

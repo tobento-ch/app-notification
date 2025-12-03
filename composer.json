@@ -1,0 +1,71 @@
+{
+    "name": "tobento/app-notification",
+    "version": "2.0",
+    "type": "library",
+    "description": "The app notification enables custom notifications, newsletter management and delivery, click and event tracking, and detailed reporting.",
+    "keywords": [
+        "tobento",
+        "package",
+        "app",
+        "notification",
+        "newsletter"
+	],
+    "homepage": "https://www.tobento.ch",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Tobias Strub",
+            "email": "info@tobento.ch",
+            "homepage": "https://www.tobento.ch"
+        }
+    ],
+    "minimum-stability": "dev",
+    "prefer-stable": true,
+    "require": {
+        "php": ">=8.0",
+        "tobento/app": "^2.0",
+        "tobento/app-block": "^2.0",
+        "tobento/app-card": "^2.0",
+        "tobento/app-crud": "^2.0",
+        "tobento/app-http": "^2.0",
+        "tobento/app-migration": "^2.0",
+        "tobento/app-notifier": "^2.0",
+        "tobento/app-language": "^2.0",
+        "tobento/app-logging": "^2.0",
+        "tobento/app-translation": "^2.0",
+        "tobento/app-user": "^2.0",
+        "tobento/app-view": "^2.0",
+        "tobento/service-collection": "^2.0",
+        "tobento/service-repository": "^2.0",
+        "tobento/service-repository-storage": "^2.0",
+        "tobento/service-user": "^2.0"
+    },  
+    "require-dev": {
+        "phpunit/phpunit": "^12.3",
+        "vimeo/psalm": "^6.13",
+        "nyholm/psr7": "^1.8",
+        "tobento/apps": "^2.0",
+        "tobento/app-event": "^2.0",
+        "tobento/app-user-web": "^2.0",
+        "tobento/app-task": "^2.0",
+        "tobento/app-testing": "^2.0",
+        "tobento/app-profiler": "^2.0",
+        "symfony/fake-chat-notifier": "^7.3",
+        "symfony/slack-notifier": "^7.3"
+    },
+    "autoload": {
+        "psr-4": {
+            "Tobento\\App\\Notification\\": "src"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Tobento\\App\\Notification\\Test\\": "tests",
+            "Tobento\\Service\\Console\\Test\\": "vendor/tobento/service-console/tests"
+        }
+    },
+    "scripts": {
+        "test": "phpunit --testdox --colors=always",
+        "psalm": "vendor/bin/psalm"
+    }
+}

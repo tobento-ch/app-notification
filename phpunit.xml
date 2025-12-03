@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         backupGlobals="false"
+         colors="true"
+         bootstrap="vendor/autoload.php"
+         failOnRisky="true"
+         failOnWarning="true"
+         failOnDeprecation="true"
+         stopOnFailure="false"
+>
+    <testsuites>
+        <testsuite name="App Notification tests">
+            <directory>./tests</directory>
+        </testsuite>
+    </testsuites>
+    <php>
+        <ini name="display_errors" value="1"/>
+        <ini name="error_reporting" value="-1"/>
+        <env name="TEST_TOBENTO_PDO_MYSQL" value="false" />
+        <env name="TEST_TOBENTO_PDO_MYSQL_DSN" value="mysql:host=localhost;dbname=tobento_notification_test;charset=utf8mb4" />
+        <env name="TEST_TOBENTO_PDO_MYSQL_USERNAME" value="root" />
+        <env name="TEST_TOBENTO_PDO_MYSQL_PASSWORD" value="" />
+    </php>
+</phpunit>
