@@ -35,6 +35,8 @@ class NewsletterSubscribers extends Boot
         \Tobento\App\User\Boot\User::class,
         \Tobento\App\User\Boot\HttpUserErrorHandler::class,
         Crud::class,
+        \Tobento\App\ImportExport\Boot\HttpErrorHandler::class,
+        \Tobento\App\ImportExport\Boot\ImportExport::class,
     ];
     
     /**
@@ -66,11 +68,14 @@ class NewsletterSubscribers extends Boot
         $acl->rule('newsletter-subscribers.create')->description('User can access newsletter subscribers.');
         $acl->rule('newsletter-subscribers.edit')->description('User can access newsletter subscribers.');
         $acl->rule('newsletter-subscribers.delete')->description('User can access newsletter subscribers.');
+        $acl->rule('newsletter-subscribers.export')->description('User can export newsletter subscribers.');
+        $acl->rule('newsletter-subscribers.import')->description('User can import newsletter subscribers.');
         
         if ($this->withAcl === false) {
             $acl->addPermissions([
                 'newsletter-subscribers', 'newsletter-subscribers.create',
                 'newsletter-subscribers.edit', 'newsletter-subscribers.delete',
+                'newsletter-subscribers.export', 'newsletter-subscribers.import',
             ]);
         }
 
