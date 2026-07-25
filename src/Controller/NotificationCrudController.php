@@ -26,6 +26,7 @@ use Tobento\App\Crud\Field\FieldsInterface;
 use Tobento\App\Crud\Filter;
 use Tobento\App\Crud\Filter\FiltersInterface;
 use Tobento\App\Crud\Filter\FilterInterface;
+use Tobento\App\Crud\Html\Message;
 use Tobento\App\Crud\Input\InputInterface;
 use Tobento\App\Http\Exception\HttpException;
 use Tobento\App\Http\Exception\NotFoundException;
@@ -83,7 +84,14 @@ class NotificationCrudController extends AbstractCrudController
             yield new Field\Select(name: 'type', label: trans('Notification Type'))
                 ->group(trans('Notification'))
                 ->options($this->types->titles())
-                ->validate('required');
+                ->validate('required')
+                ->infoText(
+                    new Message(
+                        summary: trans('Type Descriptions'),
+                        keyedList: $this->types->descriptions(),
+                        open: true,
+                    )
+                );
             
             yield new Field\Value(name: 'replaces_notification')
                 ->group(trans('Notification'))
