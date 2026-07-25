@@ -14,8 +14,8 @@ declare(strict_types=1);
 namespace Tobento\App\Notification\Notifier;
 
 use Tobento\App\Notification\Notification\CustomNotification;
-use Tobento\App\Notifier\Storage\NotificationFormatterInterface;
-use Tobento\App\Notifier\Storage\Notification;
+use Tobento\App\Notifier\Formatting\Notification;
+use Tobento\App\Notifier\Formatting\NotificationFormatterInterface;
 
 /**
  * Formats notification messages sent by the storage channel.
