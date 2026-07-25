@@ -262,7 +262,7 @@ class ReplacesCustomNotificationsTest extends \Tobento\App\Crud\Testing\Abstract
 
         $notifier->assertSent(ResetPassword::class, function(ChannelMessagesInterface $messages): bool {
 
-            $this->assertSame(3, $messages->failed()->count());
+            $this->assertSame(4, $messages->failed()->count());
             $this->assertSame(0, $messages->successful()->count());
             
             return true;
