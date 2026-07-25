@@ -26,8 +26,13 @@ use Tobento\App\Crud\Field\FieldsInterface;
 use Tobento\App\Crud\Filter;
 use Tobento\App\Crud\Filter\FiltersInterface;
 use Tobento\App\Crud\Filter\FilterInterface;
+use Tobento\App\ImportExport\Crud\ExportBulkAction;
+use Tobento\App\ImportExport\Crud\ImportBulkAction;
+use Tobento\App\Notification\Newsletter\SubscriberOwnerContextInterface;
+use Tobento\App\Notification\Newsletter\SubscriberOwnerRepositoryInterface;
 use Tobento\App\Notification\Newsletter\SubscriberRepositoryInterface;
 use Tobento\App\Notification\Newsletter\TopicsInterface;
+use Tobento\Service\Acl\AclInterface;
 use Tobento\Service\Language\LanguagesInterface;
 use Tobento\Service\Validation\Rule\Passes;
 use function Tobento\App\Translation\trans;
@@ -44,12 +49,18 @@ class NewsletterSubscriberCrudController extends AbstractCrudController
      *
      * @param SubscriberRepositoryInterface $repository
      * @property TopicsInterface $topics
+     * @property AclInterface $acl
      * @property LanguagesInterface $languages
+     * @property null|SubscriberOwnerRepositoryInterface $ownerRepository
+     * @property null|SubscriberOwnerContextInterface $ownerContext
      */
     public function __construct(
         SubscriberRepositoryInterface $repository,
         protected TopicsInterface $topics,
+        protected AclInterface $acl,
         protected LanguagesInterface $languages,
+        protected null|SubscriberOwnerRepositoryInterface $ownerRepository,
+        protected null|SubscriberOwnerContextInterface $ownerContext,
     ) {
         $this->repository = $repository;
     }
@@ -134,6 +145,27 @@ class NewsletterSubscriberCrudController extends AbstractCrudController
             ->group(trans('General'))
             ->options($this->languages->column('name', 'locale'));
         
+        if (
+            $this->ownerRepository
+            && $this->ownerContext
+            && $this->acl->can($this->ownerContext->permission())
+        ) {
+            yield new Field\Text(
+                name: 'user_id',
+                label: $this->ownerContext->label(),
+            )
+                ->group(trans('General'))
+                ->resolve(
+                    resolve: function (ActionInterface $action, Field\Text $field): void {
+                        $entity = $field->entity();
+                        $ownerName = $this->ownerRepository->findOwnerName((string)$entity->get('user_id'));
+                        $field->value($ownerName ?? '---');
+                    },
+                    action: 'edit|index|show'
+                )
+                ->disabled();
+        }
+        
         yield new Field\Text(name: 'date_created', label: trans('Subscribed On'))
             ->group(trans('General'))
             ->type('datetime-local')
@@ -162,39 +194,73 @@ class NewsletterSubscriberCrudController extends AbstractCrudController
      */
     protected function configureActions(): iterable|ActionsInterface
     {
-        $actions = new Action\Actions(
-            new Action\Index(title: trans('Newsletter Subscribers'))
-                ->removeButton('copy')
-                ->groupButtons(
-                    except: ['edit'],
-                    button: new Button\Dropdown(label: '', icon: 'dots', group: 'entity')
-                        ->name('more')
-                        ->raw(),
-                ),
-            
-            new Action\Create(title: trans('New Subscriber'))
-                ->removeButton('copy'),
-            
-            new Action\Store(),
-            
-            new Action\Edit(title: trans('Edit Subscriber'))
-                ->removeButton('copy'),
-            
-            new Action\Update(),
-            
-            new Action\Delete(),
-            
-            new Action\BulkDelete(),
-            
-            new Action\BulkEdit(name: 'edit-status', title: trans('Edit Status'))
-                ->field('status'),
-            
-            new Action\Show(title: trans('Show Subscriber')),
-            
-            new Action\ShowJson(),
-        );
+        $indexAction = new Action\Index(title: trans('Newsletter Subscribers'));
         
-        return $actions;
+        if (
+            $this->ownerContext
+            && $this->ownerContext->route()
+            && $this->acl->can($this->ownerContext->permission())
+        ) {
+            $indexAction->addButton(
+                new Button\Link(label: $this->ownerContext->label(), group: 'entity')
+                    ->name('viewOwner')
+                    ->linkToRoute(
+                        $this->ownerContext->route(),
+                        fn(EntityInterface $entity): array => ['id' => $entity->get('user_id')]
+                    )
+                    ->raw()
+            );
+        }
+        
+        yield $indexAction
+            ->removeButton('copy')
+            ->groupButtons(
+                except: ['edit'],
+                button: new Button\Dropdown(label: '', icon: 'dots', group: 'entity')
+                    ->name('more')
+                    ->raw(),
+            );;
+        
+        yield new Action\Create(title: trans('New Subscriber'))
+            ->removeButton('copy');
+
+        yield new Action\Store();
+
+        yield new Action\Edit(title: trans('Edit Subscriber'))
+            ->removeButton('copy');
+
+        yield new Action\Update();
+
+        yield new Action\Delete();
+
+        yield new Action\BulkDelete();
+
+        yield new Action\BulkEdit(name: 'edit-status', title: trans('Edit Status'))
+            ->field('status');
+
+        yield new Action\Show(title: trans('Show Subscriber'));
+
+        yield new Action\ShowJson();
+        
+        if ($this->acl->can('newsletter-subscribers.export')) {
+            yield new ExportBulkAction(
+                name: 'export',
+                title: trans('Export'),
+            );
+        }
+        
+        if ($this->acl->can('newsletter-subscribers.import')) {
+            yield new ImportBulkAction(
+                name: 'import',
+                title: trans('Import'),
+                withFields: [
+                    'id', 'user_id', 'status',
+                    'salutation', 'firstname', 'lastname', 'email', 'smartphone',
+                    'locale', 'topics', 'verified', 'date_created'
+                ],
+                withFileFields: [],
+            );
+        }
     }
     
     /**
@@ -206,7 +272,10 @@ class NewsletterSubscriberCrudController extends AbstractCrudController
     protected function configureFilters(ActionInterface $action): iterable|FiltersInterface
     {
         return [
-            ...new Filter\Fields()->fields($action->fields())->except('verified.email', 'verified.smartphone')->toFilters(),
+            ...new Filter\Fields()
+                ->fields($action->fields())
+                ->except('verified.email', 'verified.smartphone', 'user_id')
+                ->toFilters(),
             
             new Filter\FieldsSortOrder()->except('verified.email', 'verified.smartphone'),
             
