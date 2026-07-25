@@ -17,6 +17,7 @@ use Tobento\App\AppInterface;
 use Tobento\App\Notification\Feature\NewsletterSubscribers;
 use Tobento\App\Notification\Newsletter;
 use Tobento\App\Notification\Newsletter\SubscriberRepositoryInterface;
+use Tobento\App\Seeding\User\UserFactory;
 use Tobento\Service\Seeder\SeedInterface;
 
 class NewsletterSubscribersTest extends \Tobento\App\Crud\Testing\AbstractCrudTestCase
@@ -214,6 +215,83 @@ class NewsletterSubscribersTest extends \Tobento\App\Crud\Testing\AbstractCrudTe
             ->assertBodyContains('You don\'t have a required "newsletter-subscribers.edit" permission.');
     }
     
+    public function testEditActionOwnerFieldVisibleWithPermission()
+    {
+        $this->fakeConfig()->with('notification.features', [
+            new NewsletterSubscribers(withAcl: false),
+        ]);
+
+        $http = $this->fakeHttp();
+        $http->request(method: 'GET', uri: $this->generateEditUri(id: 1));
+
+        $app = $this->bootingApp();
+
+        // Register owner repository
+        $app->set(
+            Newsletter\SubscriberOwnerRepositoryInterface::class,
+            function (\Tobento\App\User\UserRepositoryInterface $repo) {
+                return new Newsletter\SubscriberOwnerRepositoryAdapter(
+                    repository: $repo,
+                    userIdAttribute: 'id',
+                    userNameAttribute: 'username',
+                );
+                return $repo;
+            }
+        );
+
+        // Register owner context
+        $app->set(Newsletter\SubscriberOwnerContextInterface::class, function () {
+            return new Newsletter\SubscriberOwnerContext(
+                label: 'Owner',
+                permission: 'newsletter-subscribers',
+                route: null,
+            );
+        });
+
+        // Create subscriber with user_id
+        $this->getSeedFactory(['user_id' => 1])->times(1)->create();
+        UserFactory::new()->withUsername('Tom')->createOne();
+        
+        $http->response()
+            ->assertStatus(200)
+            ->assertBodyContains('Tom'); // resolved owner name
+    }
+    
+    public function testEditActionOwnerFieldNotVisibleWithoutPermission()
+    {
+        $this->fakeConfig()->with('notification.features', [
+            new NewsletterSubscribers(withAcl: false),
+        ]);
+
+        $http = $this->fakeHttp();
+        $http->request(method: 'GET', uri: $this->generateEditUri(id: 1));
+
+        $app = $this->bootingApp();
+
+        // Register owner repository + context
+        $app->set(
+            Newsletter\SubscriberOwnerRepositoryInterface::class,
+            fn() => new Newsletter\SubscriberOwnerRepositoryAdapter(
+                repository: $app->get(\Tobento\App\User\UserRepositoryInterface::class),
+                userIdAttribute: 'id',
+                userNameAttribute: 'username',
+            )
+        );
+
+        $app->set(Newsletter\SubscriberOwnerContextInterface::class, fn() => new Newsletter\SubscriberOwnerContext(
+            label: 'Owner',
+            permission: 'owner.view',
+            route: null,
+        ));
+
+        $this->getSeedFactory(['user_id' => 1])->times(1)->create();
+        UserFactory::new()->withUsername('Tom')->createOne();
+        
+        $http->response()
+            ->assertStatus(200)
+            ->assertBodyNotContains('Tom'); // owner field hidden
+    }
+    
     public function testUpdateAction()
     {
         $this->fakeConfig()->with('notification.features', [
@@ -402,5 +480,38 @@ class NewsletterSubscribersTest extends \Tobento\App\Crud\Testing\AbstractCrudTe
         $http->followRedirects()->assertStatus(200)->assertCrudIndexEntityCount(4);
         
         $this->assertSame(2, $app->get(SubscriberRepositoryInterface::class)->count(where: ['status' => 'active']));
+    }
+    
+    public function testImportExportActionsAvailable()
+    {
+        $this->fakeConfig()->with('notification.features', [
+            new NewsletterSubscribers(withAcl: false),
+        ]);
+
+        $http = $this->fakeHttp();
+        $http->request(method: 'GET', uri: $this->generateIndexUri());
+
+        $this->getSeedFactory()->times(1)->create();
+
+        $http->response()
+            ->assertStatus(200)
+            ->assertCrudIndexBulkActionsExists(actions: ['import', 'export']);
+    }
+    
+    public function testImportExportActionsNotAvailableWithoutPermission()
+    {
+        $http = $this->fakeHttp();
+        $http->request(method: 'GET', uri: $this->generateIndexUri());
+
+        $this->getSeedFactory()->times(1)->create();
+
+        $app = $this->bootingApp();
+        $app->get(\Tobento\Service\Acl\AclInterface::class)->addPermissions([
+            'newsletter-subscribers',
+        ]);
+        
+        $http->response()
+            ->assertStatus(200)
+            ->assertCrudIndexBulkActionsMissing(actions: ['import', 'export']);
     }
 }
