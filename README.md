@@ -35,6 +35,7 @@ The app notification provides the following features:
             - [Sending Newsletters](#sending-newsletters)
         - [Newsletter Subscribers Feature](#newsletter-subscribers-feature)
             - [Manage Newsletter Subscribers](#manage-newsletter-subscribers)
+            - [Subscriber Owner](#subscriber-owner)
             - [Subscribe And Unsubscribe From Newsletter](#subscribe-and-unsubscribe-from-newsletter)
         - [Subscribe Newsletter Feature](#subscribe-newsletter-feature)
         - [Unsubscribe Newsletter Feature](#unsubscribe-newsletter-feature)
@@ -533,6 +534,9 @@ Register the users notification type so as to [manage](#manage-user-notification
                 // You may change the title:
                 title: 'Customers',
                 
+                // You may change the description:
+                description: 'Send notifications to chosen customers.',
+                
                 // You may change the user repository with a custom one:
                 userRepository: CustomerRepositoryInterface::class,
             ),
@@ -816,12 +820,58 @@ In the [config file](#notification-config) you can configure this feature:
 * ```newsletter-subscribers.create``` User can create newsletter subscribers
 * ```newsletter-subscribers.edit``` User can edit newsletter subscribers
 * ```newsletter-subscribers.delete``` User can delete newsletter subscribers
+* ```newsletter-subscribers.export``` User can export newsletter subscribers
+* ```newsletter-subscribers.import``` User can import newsletter subscribers
 
 If using the [App Backend](https://github.com/tobento-ch/app-backend), you can assign the permissions in the roles or users page.
 
 #### Manage Newsletter Subscribers
 
-Newsletter Subscribers can be managed by simply enabling this feature and using the web interface. 
+Newsletter Subscribers can be managed by simply enabling this feature and using the web interface.  
+If the user has the required ACL permissions, Import and Export bulk actions are available, powered by the [app-import-export](https://github.com/tobento-ch/app-import-export#crud-integration) package.
+
+#### Subscriber Owner
+
+You may optionally link a subscriber to an owner (e.g. a customer or user account) so that the [manage newsletter subscribers](#manage-newsletter-subscribers) index and edit pages display the owner's name and, optionally, a link to that owner's edit page.
+
+In the [config file](#notification-config) you can configure this by implementing both interfaces below:
+
+```php
+use Tobento\App\Notification\Newsletter;
+
+'interfaces' => [
+
+    Newsletter\SubscriberOwnerRepositoryInterface::class =>
+    static function(
+        \Tobento\App\User\AddressRepositoryInterface $repo
+    ): Newsletter\SubscriberOwnerRepositoryInterface {
+        return new Newsletter\SubscriberOwnerRepositoryAdapter(
+            repository: $repo,
+            userIdAttribute: 'user_id',
+            userNameAttribute: 'name',
+            
+            // Additional where conditions used when querying the repository,
+            // e.g. to only match primary addresses:
+            baseWhere: ['key' => 'primary'],
+        );
+    },
+
+    Newsletter\SubscriberOwnerContextInterface::class =>
+    static function(): Newsletter\SubscriberOwnerContextInterface {
+        // Implementation demo
+        return new Newsletter\SubscriberOwnerContext(
+            label: 'Customer',
+            permission: 'customer.edit',
+            route: 'customers.edit', // optional, if null no link is displayed
+        );
+    },
+
+],
+```
+
+Both interfaces must be configured together - if either is missing, the owner field and link will not be displayed.
+
+The `permission` defined on the `SubscriberOwnerContext::class` controls whether the owner field and link are shown to the current user at all.
 
 #### Subscribe And Unsubscribe From Newsletter
 
@@ -966,7 +1016,10 @@ In the [config file](#notification-config) you can configure this feature:
 
 * ```newsletter.subscribe``` User can subscribe to newsletter
 
-If using the [App Backend](https://github.com/tobento-ch/app-backend), you can assign the permissions in the roles or users page.
+How you assign this permission depends on your app architecture:
+
+* **Single app / shared user repository:** If your frontend app uses the same user and ACL repository as the [App Backend](https://github.com/tobento-ch/app-backend), you can assign the permission there via the roles or users page.
+* **Multiple apps with separate user repositories:** If your frontend app (where this feature is typically enabled - see [Using Multiple Apps](#using-multiple-apps)) manages its own users independently from the backend, you will need to assign the permission using that app's own user/ACL management instead, as the App Backend has no visibility into a separate repository.
 
 **Topics**
 
@@ -1007,7 +1060,7 @@ use Tobento\App\Spam\Factory;
 
 **Rate Limiting**
 
-The newsletter subscribe form is rate limitied by default using the [App Spam](https://github.com/tobento-ch/app-rate-limiter) bundle.
+The newsletter subscribe form is rate limitied by default using the [Rate Limiter](https://github.com/tobento-ch/app-rate-limiter) bundle.
 
 You may customize it by overwriting the ```configureRoutes``` method:
 
@@ -1369,7 +1422,7 @@ Additionally, ensure that the ```StorageChannelNotificationFormatter::class``` i
 'formatters' => [
     \Tobento\App\Notification\Notifier\StorageChannelNotificationFormatter::class,
     
-    \Tobento\App\Notifier\Storage\GeneralNotificationFormatter::class,
+    \Tobento\App\Notifier\Formatting\GeneralNotificationFormatter::class,
 ],
 ```
 
