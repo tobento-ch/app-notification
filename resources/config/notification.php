@@ -116,8 +116,35 @@ return [
                 table: 'newsletter_subscribers',
                 entityFactory: $entityFactory,
             );
-
         },
+        
+        // Newsletter Subscriber Owner (optional):
+        // Links a subscriber to an owner (e.g. a customer) on the
+        // Newsletter Subscribers Feature index/edit pages.
+        // See: https://github.com/tobento-ch/app-notification#subscriber-owner
+        // Both interfaces below must be configured together.
+        
+        /*Newsletter\SubscriberOwnerRepositoryInterface::class =>
+        static function(
+            \Tobento\App\User\AddressRepositoryInterface $repo
+        ): Newsletter\SubscriberOwnerRepositoryInterface {
+            return new Newsletter\SubscriberOwnerRepositoryAdapter(
+                repository: $repo,
+                userIdAttribute: 'user_id',
+                userNameAttribute: 'name',
+            );
+        },*/
+
+        // Owner context:
+        /*Newsletter\SubscriberOwnerContextInterface::class =>
+        static function(): Newsletter\SubscriberOwnerContextInterface {
+            // Implmentation demo
+            return new Newsletter\SubscriberOwnerContext(
+                label: 'Customer',
+                permission: 'customer.edit',
+                route: 'customers.edit', // optional, if null no link is displayed
+            );
+        },*/
         
         Newsletter\TopicsInterface::class =>
         static function(): Newsletter\TopicsInterface {
