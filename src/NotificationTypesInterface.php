@@ -68,6 +68,13 @@ interface NotificationTypesInterface extends IteratorAggregate
     public function titles(): array;
     
     /**
+     * Returns all descriptions keyed by title.
+     *
+     * @return array<string, string>
+     */
+    public function descriptions(): array;
+    
+    /**
      * Returns all supported app ids.
      *
      * @return array<string, string>

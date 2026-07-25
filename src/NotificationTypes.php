@@ -114,6 +114,22 @@ class NotificationTypes implements NotificationTypesInterface
     }
     
     /**
+     * Returns all descriptions keyed by title.
+     *
+     * @return array<string, string>
+     */
+    public function descriptions(): array
+    {
+        $descriptions = [];
+        
+        foreach($this->all() as $type) {
+            $descriptions[$type->title()] = $type->description();
+        }
+        
+        return $descriptions;
+    }
+    
+    /**
      * Returns all supported app ids.
      *
      * @return array<string, string>

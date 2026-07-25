@@ -42,6 +42,13 @@ interface NotificationTypeInterface
     public function title(): string;
     
     /**
+     * Returns the description.
+     *
+     * @return string
+     */
+    public function description(): string;
+    
+    /**
      * Returns the channels.
      *
      * @return ChannelsInterface
