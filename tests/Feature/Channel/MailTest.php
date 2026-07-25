@@ -70,7 +70,7 @@ class MailTest extends \Tobento\App\Testing\TestCase
         $fileStorage = $this->fakeFileStorage();
         $http = $this->fakeHttp();
         $app = $this->bootingApp();
-        $fileStorage->storage(name: 'uploads')->write(
+        $fileStorage->storage(name: 'uploads-private')->write(
             path: 'file.pdf',
             content: (string)$http->getFileFactory()->createFile('file.pdf')->getStream()
         );
@@ -101,7 +101,7 @@ class MailTest extends \Tobento\App\Testing\TestCase
                             ],
                         ],
                         'attachments' => [
-                            ['src' => ['en' => 'file.pdf'], 'storage' => 'uploads'],
+                            ['src' => ['en' => 'file.pdf'], 'storage' => 'uploads-private'],
                         ],
                     ],
                 ],
@@ -136,7 +136,7 @@ class MailTest extends \Tobento\App\Testing\TestCase
         });
         
         $app->booting();
-        $fileStorage->storage(name: 'uploads')->write(
+        $fileStorage->storage(name: 'uploads-private')->write(
             path: 'datei.pdf',
             content: (string)$http->getFileFactory()->createFile('datei.pdf')->getStream()
         );
@@ -170,8 +170,8 @@ class MailTest extends \Tobento\App\Testing\TestCase
                             ],
                         ],
                         'attachments' => [
-                            ['src' => ['en' => 'file.pdf'], 'storage' => 'uploads'],
-                            ['src' => ['de' => 'datei.pdf'], 'storage' => 'uploads'],
+                            ['src' => ['en' => 'file.pdf'], 'storage' => 'uploads-private'],
+                            ['src' => ['de' => 'datei.pdf'], 'storage' => 'uploads-private'],
                         ],
                     ],
                 ],
