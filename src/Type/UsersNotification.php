@@ -62,6 +62,7 @@ class UsersNotification implements NotificationTypeInterface, ReportAwareInterfa
      * @param ChannelsInterface $channels
      * @param string $name
      * @param string $title
+     * @param string $description
      * @param null|class-string $userRepository
      * @param bool $trackingOptions
      * @param string $blockEditorName
@@ -70,6 +71,7 @@ class UsersNotification implements NotificationTypeInterface, ReportAwareInterfa
         protected ChannelsInterface $channels,
         protected string $name = 'users',
         protected string $title = 'Users',
+        protected string $description = 'Send notifications to chosen users.',
         protected null|string $userRepository = null,
         protected bool $trackingOptions = true,
         protected string $blockEditorName = 'mail',
@@ -88,7 +90,17 @@ class UsersNotification implements NotificationTypeInterface, ReportAwareInterfa
      */
     public function name(): string
     {
-        return $this->name;
+        return trans($this->title);
+    }
+    
+    /**
+     * Returns the description.
+     *
+     * @return string
+     */
+    public function description(): string
+    {
+        return trans($this->description);
     }
     
     /**

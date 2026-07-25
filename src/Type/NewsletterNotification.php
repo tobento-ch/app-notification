@@ -91,6 +91,16 @@ class NewsletterNotification implements NotificationTypeInterface, ReportAwareIn
     }
 
     /**
+     * Returns the description.
+     *
+     * @return string
+     */
+    public function description(): string
+    {
+        return trans('Send newsletters using selected channels and topics.');
+    }
+    
+    /**
      * Returns the channels.
      *
      * @return ChannelsInterface

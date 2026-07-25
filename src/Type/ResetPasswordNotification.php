@@ -47,6 +47,16 @@ class ResetPasswordNotification extends AbstractCustomNotification
     }
     
     /**
+     * Returns the description.
+     *
+     * @return string
+     */
+    public function description(): string
+    {
+        return trans('Send customizable password reset instructions.');
+    }
+    
+    /**
      * Returns the notification name which to replace or null if not supported.
      *
      * @return null|string

@@ -48,6 +48,16 @@ class CustomNotificationTypeNamedNotification extends AbstractCustomNotification
     }
     
     /**
+     * Returns the description.
+     *
+     * @return string
+     */
+    public function description(): string
+    {
+        return 'Custom Named Notification Desc.';
+    }
+    
+    /**
      * Returns the notification name which to replace or null if not supported.
      *
      * @return null|string
