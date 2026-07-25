@@ -53,6 +53,13 @@ abstract class AbstractCustomNotification implements NotificationTypeInterface
      * @return string
      */
     abstract public function title(): string;
+    
+    /**
+     * Returns the description.
+     *
+     * @return string
+     */
+    abstract public function description(): string;
 
     /**
      * Returns the notification name which to replace or null if not supported.
