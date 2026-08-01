@@ -199,12 +199,8 @@ class NotificationCrudController extends AbstractCrudController
                     }
                     
                     $type = $this->types->get($entity->get('type'));
-                    
-                    if (is_null($type->replacesNotification())) {
-                        return true;
-                    }
 
-                    return $type->hasPreviewNotification();
+                    return $type->canSendPreviewNotification();
                 })
                 ->addButton(new Button\Link(label: trans('Report'), group: 'entity')
                     ->name('report')
