@@ -88,7 +88,7 @@ class NotificationsSendCommand extends AbstractCommand
             }
             
             $type = $types->get($entity->type());
-
+            
             $notification = $type->createNotification(container: $container, entity: $entity);
 
             if ($io->option(name: 'queue')) {
@@ -100,7 +100,7 @@ class NotificationsSendCommand extends AbstractCommand
                 ));
             }
             
-            $recipientRepository = $type->recipientRepository(container: $container);
+            $recipientRepository = $type->recipientRepository(container: $container, entity: $entity);
             
             if (is_null($recipientRepository)) {
                 $io->info(sprintf('Notification type %s does not support sending notification.', $entity->type()));
@@ -141,10 +141,16 @@ class NotificationsSendCommand extends AbstractCommand
                 limit: [$interval, $offset]
             );
             
-            $recipients = $type->modifyRepositoryRecipients($recipients);
+            $recipients = $type->modifyRepositoryRecipients($recipients, $entity);
+            
+            $notifier = $type->resolveNotifier(
+                notifier: $notifier,
+                container: $container,
+                entity: $entity,
+            );
             
             $channelMessages = $notifier->send($notification, ...$recipients);
-            
+
             if ($io->option(name: 'queue')) {
                 $io->success(sprintf(
                     'The "%s" notification has been queued for %d recipients.',
