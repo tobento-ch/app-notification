@@ -29,7 +29,8 @@ class CustomNotification extends AbstractNotification implements
     Message\ToSms,
     Message\ToStorage,
     Message\ToChat,
-    Message\ToPush
+    Message\ToPush,
+    Message\ToBrowser
 {
     /**
      * Create a new CustomNotification instance.
@@ -175,6 +176,34 @@ class CustomNotification extends AbstractNotification implements
         }
         
         return $channelObj->toPushMessage(
+            recipient: $recipient,
+            channel: $channel,
+            type: $type,
+            entity: $this->entity,
+            notification: $this->notification,
+            container: $container,
+        );
+    }
+
+    /**
+     * Returns the browser message.
+     *
+     * @param RecipientInterface $recipient
+     * @param string $channel The channel name.
+     * @param ContainerInterface $container
+     * @return Message\BrowserInterface
+     */
+    public function toBrowser(RecipientInterface $recipient, string $channel, ContainerInterface $container): Message\BrowserInterface
+    {
+        $types = $container->get(NotificationTypesInterface::class);
+        $type = $types->get($this->entity->type());
+        $channelObj = $type->channels()->get($channel);
+        
+        if (! $channelObj instanceof Channel\BrowserMessageInterface) {
+            throw new UndefinedMessageException($channel, $this, $recipient);
+        }
+
+        return $channelObj->toBrowserMessage(
             recipient: $recipient,
             channel: $channel,
             type: $type,
