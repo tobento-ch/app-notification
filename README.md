@@ -7,6 +7,27 @@ The app notification provides the following features:
 * [tracking clicks and events](#tracking-feature)
 * [reports](#reports)
 
+## Zero-Config Bootstrapping
+
+The Notification system works out-of-the-box with sensible defaults.
+
+Simply register the [Notification Boot](#notification-boot) in your application, and the full notification
+management UI becomes available immediately - no additional configuration required.
+
+All built-in [Features](#features) and [Channels](#channels) automatically
+discovered, listed in the UI, and ready to use. You can create notifications, edit content,
+preview messages, and send or queue them without writing any custom code.
+
+You only need to customize configuration if you want to override defaults such as:
+
+- available channels (mail, sms, storage, chat, push, browser)
+- notification types (Users Notification, Newsletter Notification, Reset Password Notification, Browser Guest Notification)
+- permissions and access control
+- custom channel implementations
+- custom notification types or formatters
+- registering tasks for sending notifications (e.g. SendUserNotificationTask)
+- multi-app support (defining supported apps per notification type or channel)
+
 ## Table of Contents
 
 - [Getting Started](#getting-started)
@@ -29,6 +50,10 @@ The app notification provides the following features:
             - [Register User Notification](#register-user-notification)
             - [Manage User Notification](#manage-user-notification)
             - [Sending User Notifications](#sending-user-notifications)
+        - [Browser Guest Notification Feature](#browser-guest-notification-feature)
+            - [Register Browser Guest Notification](#register-browser-guest-notification)
+            - [Manage Browser Guest Notification](#manage-browser-guest-notification)
+            - [Sending Browser Guest Notifications](#sending-browser-guest-notifications)
         - [Newsletter Feature](#newsletter-feature)
             - [Register Newsletter Notification](#register-newsletter-notification)
             - [Manage Newsletter Notification](#manage-newsletter-notification)
@@ -49,6 +74,7 @@ The app notification provides the following features:
         - [Storage Channel](#storage-channel)
         - [Chat Channel](#chat-channel)
         - [Push Channel](#push-channel)
+        - [Browser Channel](#browser-channel)
     - [Placeholders](#placeholders)
         - [Placeholder](#placeholder)
         - [Greeting Placeholder](#greeting-placeholder)
@@ -635,6 +661,202 @@ Alternatively, you can use the [Command Task Registry](https://github.com/tobent
             '--interval' => 100,
             '--queue' => 'file',
             '--type' => ['users', 'customers'],
+        ],
+        
+        // You may add task parameters to be always processed:
+        parameters: [
+            new \Tobento\Service\Schedule\Parameter\WithoutOverlapping(),
+        ],
+        
+        // Define the supported apps where the task can be run:
+        supportedAppIds: ['root', 'backend'],
+    ),
+]
+```
+
+### Browser Guest Notification Feature
+
+Browser guest notifications are intended for applications that can serve **unauthenticated
+visitors**. They use the *Browser Guest Feature* from  
+[App Notifier](https://github.com/tobento-ch/app-notifier#browser-guest-feature), which
+delivers notifications via browser streams and works out of the box without any push
+subscription setup.
+
+However, the notification type still only makes sense for apps that expose a public
+frontend where guests can receive these browser notifications.
+
+Apps that require authentication only (e.g. backend/admin apps) cannot serve guest
+browser notifications and therefore should **not** be listed in `supportedApps`
+for the `BrowserGuestNotification` type.
+
+#### Register Browser Guest Notification
+
+Register the browser guest notification type so you can [manage](#manage-user-notification) and [send](#sending-user-notifications) browser notifications to guest recipients.
+Add the type to the app's [notification config](#notification-config):
+
+```php
+'interfaces' => [
+
+    NotificationTypesInterface::class =>
+    static function(
+        Channel\ChannelsInterface $channels,
+    ): NotificationTypesInterface {
+        return new NotificationTypes(
+            new Type\BrowserGuestNotification(
+                // Only the browser channel is supported:
+                channels: $channels->only('browser'),
+
+                // Define the apps that can receive browser notifications:
+                supportedApps: ['frontend' => 'Frontend'],
+                
+                // You may enable recursive app lookup:
+                findAppsRecursive: false, // default
+
+                // You may disable tracking options:
+                trackingOptions: true, // default 
+
+                // You may change the title:
+                title: 'Browser Guests',
+
+                // You may change the description:
+                description: 'Send browser notifications to guest recipients.',
+            ),
+        );
+    },
+
+],
+```
+
+#### Important
+
+> **Important**  
+> Every app that *sends* browser guest notifications must register the  
+> `BrowserGuestNotification` type in its own `notification.php`.  
+>  
+> Even if another app (e.g. **root**) already registers the type, the target app  
+> (e.g. **frontend**) must also register it.  
+>  
+> This is required because the notification job resolves the notification type  
+> **inside the target app's container**, not the app where the notification was created.
+
+#### Recursive App Lookup
+
+The `findAppsRecursive` option controls how the notification job resolves apps when sending browser guest notifications.
+
+```php
+findAppsRecursive: false, // default
+```
+
+If set to `false` (default), only the apps defined in `supportedApps` are used
+directly. This is the recommended setting for most projects.
+
+If set to `true`, the job will resolve apps recursively using the app finder.
+This allows sending browser guest notifications to apps nested deeper in a
+multi-domain or multi-tenant structure.  
+See [Apps](https://github.com/tobento-ch/apps) 
+
+> **Note**  
+> Recursive lookup is rarely needed for browser guest notifications because they
+> are typically sent to a single broadcast recipient. Enable this option only if
+> your app structure requires resolving nested apps.
+
+#### Manage Browser Guest Notification
+
+Browser guest notifications can be created and managed by enabling the [Notifications Feature](#notifications-feature).
+
+The web interface allows selecting the apps that should receive the browser notification.
+
+#### Sending Browser Guest Notifications
+
+Browser guest notifications created from the web interface can be delivered using the [Notifications Send Command](#notifications-send-command).
+
+There are two main approaches:
+
+> **Warning**  
+> Browser guest notifications are always delivered to a **single broadcast recipient**.  
+> Therefore, the `--interval` option has no practical effect when sending this  
+> notification type - the system will always process exactly one recipient.  
+>  
+> You may still specify `--interval`, but it will not change the behavior for  
+> `browser-guest` notifications.
+
+**Option 1: Using App Schedule**
+
+Install the [App Schedule](https://github.com/tobento-ch/app-schedule) bundle and configure a command task:
+
+```php
+use Tobento\Service\Schedule\Task;
+use Butschster\CronExpression\Generator;
+use Butschster\CronExpression\Parts\Hours\BetweenHours;
+use Butschster\CronExpression\Parts\Minutes\EveryMinute;
+
+$schedule->task(
+    new Task\CommandTask(
+        command: 'notifications:send',
+        input: [
+            '--interval' => 100,
+            '--queue' => 'file',
+            '--type' => ['browser-guest'],
+            '--status' => 'active',
+        ],
+    )
+    // schedule task:
+    ->cron(
+        Generator::create()
+            ->set(new EveryMinute(1))
+            ->set(new BetweenHours(8, 16)
+    )
+);
+```
+
+**Option 2: Using App Task**
+
+Install the [App Task](https://github.com/tobento-ch/app-task) bundle and register the task in the [task config file](https://github.com/tobento-ch/app-task#task-config). This allows users to schedule the task directly from the web interface:
+
+```php
+use Tobento\App\Notification\Task\SendNotificationRegistry;
+
+'registries' => [
+    'browser.send' => new SendNotificationRegistry(
+        name: 'Send Browser Guest Notifications',
+        
+        // You may customize the statuses the user can select to send only:
+        allowedStatuses: ['active'], // default
+        
+        // You may customize the notification types the user can select to send:
+        allowedTypes: ['browser-guest'],
+        
+        // You may customize the max. interval the user can to send:
+        maxAllowedIntervalToSend: 20, // default
+        
+        // You may customize the max. interval the user can to queue:
+        maxAllowedIntervalToQueue: 20000, // default
+        
+        // You may customize the queues the user can select:
+        allowedQueueNames: ['file'], // default
+        
+        // You may add task parameters to be always processed:
+        parameters: [
+            new \Tobento\Service\Schedule\Parameter\WithoutOverlapping(),
+        ],
+        
+        // Define the supported apps where the task can be run:
+        supportedAppIds: ['root', 'backend'],
+    ),
+]
+```
+
+Alternatively, you can use the [Command Task Registry](https://github.com/tobento-ch/app-task#command-task-registry):
+
+```php
+'registries' => [
+    'browser.notifications.send' => new Registry\CommandTask(
+        name: 'Send Browser Guest Notification',
+        command: 'notifications:send',
+        input: [
+            '--interval' => 100,
+            '--queue' => 'file',
+            '--type' => ['browser-guest'],
         ],
         
         // You may add task parameters to be always processed:
@@ -1479,6 +1701,41 @@ use Tobento\App\Notification\Channel;
 ```
 
 Make sure to also configure the corresponding [notifier push channel](https://github.com/tobento-ch/service-notifier#push-channel) in the ```app/config/notifier.php``` file.
+
+### Browser Channel
+
+The browser channel allows you to create browser messages that are delivered using the
+[Browser Feature](https://github.com/tobento-ch/app-notifier#browser-feature) or [Browser Guest Feature](https://github.com/tobento-ch/app-notifier#browser-guest-feature) from the [App Notifier](https://github.com/tobento-ch/app-notifier).  
+Messages created through this channel are rendered in the notifications web interface and
+delivered to the browser using streams.  
+No push subscription setup is required - the browser channel works out of the box.
+
+The browser channel can be used by any notification type that includes it, for example:
+
+- [Browser Guest Notification](#browser-guest-notification-feature) (guest recipients)
+- [Users Notification](#users-notification-feature) (authenticated users)
+- Custom notification types that specify `channels: $channels->only('browser')` or include `'browser'`
+
+```php
+use Tobento\App\Notification\Channel;
+
+'interfaces' => [
+
+    Channel\ChannelsInterface::class =>
+    static function(): Channel\ChannelsInterface {
+        return new Channel\Channels(
+            new Channel\Browser(
+                // Define the notifier channel name:
+                name: 'browser', // default
+
+                // Specify a title:
+                title: 'Browser', // default
+            ),
+        );
+    },
+    
+],
+```
 
 ## Placeholders
 
