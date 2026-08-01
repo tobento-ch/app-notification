@@ -77,6 +77,16 @@ class CustomNotificationTypeWithoutPreview extends AbstractCustomNotification
     }
     
     /**
+     * Returns true if a preview notification can be sent, otherwise false.
+     *
+     * @return bool
+     */
+    public function canSendPreviewNotification(): bool
+    {
+        return false;
+    }
+    
+    /**
      * Create a preview notification.
      *
      * @param ContainerInterface $container

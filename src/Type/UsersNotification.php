@@ -47,6 +47,7 @@ use Tobento\Service\Acl\AclInterface;
 use Tobento\Service\Dater\Dater;
 use Tobento\Service\Notifier\Notification;
 use Tobento\Service\Notifier\NotificationInterface;
+use Tobento\Service\Notifier\NotifierInterface;
 use Tobento\Service\Notifier\RecipientInterface;
 use Tobento\Service\Notifier\UserRecipient;
 use Tobento\Service\Repository\ReadRepositoryInterface;
@@ -90,7 +91,7 @@ class UsersNotification implements NotificationTypeInterface, ReportAwareInterfa
      */
     public function name(): string
     {
-        return trans($this->title);
+        return $this->name;
     }
     
     /**
@@ -154,6 +155,16 @@ class UsersNotification implements NotificationTypeInterface, ReportAwareInterfa
     }
     
     /**
+     * Returns true if a preview notification can be sent, otherwise false.
+     *
+     * @return bool
+     */
+    public function canSendPreviewNotification(): bool
+    {
+        return true;
+    }
+    
+    /**
      * Create a preview notification.
      *
      * @param ContainerInterface $container
@@ -173,10 +184,14 @@ class UsersNotification implements NotificationTypeInterface, ReportAwareInterfa
      * MUST return entities implementing \Tobento\Service\Notifier\RecipientInterface
      *
      * @param ContainerInterface $container
+     * @param NotificationEntityInterface $entity
      * @return null|ReadRepositoryInterface
      */
-    public function recipientRepository(ContainerInterface $container): null|ReadRepositoryInterface
-    {
+    public function recipientRepository(
+        ContainerInterface $container,
+        NotificationEntityInterface $entity
+    ): null|ReadRepositoryInterface {
+        
         $userRepositoryName = $this->userRepository ?: UserRepositoryInterface::class;
         
         if (! $container->has($userRepositoryName)) {
@@ -190,9 +205,10 @@ class UsersNotification implements NotificationTypeInterface, ReportAwareInterfa
      * Modify recipients queried from the recipient repository.
      *
      * @param iterable<object> $recipients
+     * @param NotificationEntityInterface $entity
      * @return iterable<int|string, RecipientInterface>
      */
-    public function modifyRepositoryRecipients(iterable $recipients): iterable
+    public function modifyRepositoryRecipients(iterable $recipients, NotificationEntityInterface $entity): iterable
     {
         foreach($recipients as $recipient) {
             yield new UserRecipient(user: $recipient);
@@ -222,6 +238,22 @@ class UsersNotification implements NotificationTypeInterface, ReportAwareInterfa
         }
         
         return $where;
+    }
+    
+    /**
+     * Resolves the notifier to be used for sending the notification.
+     *
+     * @param NotifierInterface $notifier The current app's notifier.
+     * @param ContainerInterface $container The current app container.
+     * @param NotificationEntityInterface $entity The notification entity.
+     * @return NotifierInterface The resolved notifier to use for sending.
+     */
+    public function resolveNotifier(
+        NotifierInterface $notifier,
+        ContainerInterface $container,
+        NotificationEntityInterface $entity,
+    ): NotifierInterface {
+        return $notifier;
     }
     
     /**

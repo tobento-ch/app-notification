@@ -46,6 +46,7 @@ use Tobento\App\Notification\NotificationEntityInterface;
 use Tobento\Service\Dater\Dater;
 use Tobento\Service\Notifier\Notification;
 use Tobento\Service\Notifier\NotificationInterface;
+use Tobento\Service\Notifier\NotifierInterface;
 use Tobento\Service\Notifier\RecipientInterface;
 use Tobento\Service\Repository\ReadRepositoryInterface;
 use Tobento\Service\Routing\RouterInterface;
@@ -141,6 +142,16 @@ class NewsletterNotification implements NotificationTypeInterface, ReportAwareIn
     }
     
     /**
+     * Returns true if a preview notification can be sent, otherwise false.
+     *
+     * @return bool
+     */
+    public function canSendPreviewNotification(): bool
+    {
+        return true;
+    }
+    
+    /**
      * Create a preview notification.
      *
      * @param ContainerInterface $container
@@ -160,10 +171,14 @@ class NewsletterNotification implements NotificationTypeInterface, ReportAwareIn
      * MUST return entities implementing \Tobento\Service\Notifier\RecipientInterface
      *
      * @param ContainerInterface $container
+     * @param NotificationEntityInterface $entity
      * @return null|ReadRepositoryInterface
      */
-    public function recipientRepository(ContainerInterface $container): null|ReadRepositoryInterface
-    {
+    public function recipientRepository(
+        ContainerInterface $container,
+        NotificationEntityInterface $entity
+    ): null|ReadRepositoryInterface {
+        
         if ($container->has(SubscriberRepositoryInterface::class)) {
             return $container->get(SubscriberRepositoryInterface::class);
         }
@@ -175,9 +190,10 @@ class NewsletterNotification implements NotificationTypeInterface, ReportAwareIn
      * Modify recipients queried from the recipient repository.
      *
      * @param iterable<object> $recipients
+     * @param NotificationEntityInterface $entity
      * @return iterable<int|string, RecipientInterface>
      */
-    public function modifyRepositoryRecipients(iterable $recipients): iterable
+    public function modifyRepositoryRecipients(iterable $recipients, NotificationEntityInterface $entity): iterable
     {
         return $recipients;
     }
@@ -201,6 +217,22 @@ class NewsletterNotification implements NotificationTypeInterface, ReportAwareIn
         }
         
         return $where;
+    }
+    
+    /**
+     * Resolves the notifier to be used for sending the notification.
+     *
+     * @param NotifierInterface $notifier The current app's notifier.
+     * @param ContainerInterface $container The current app container.
+     * @param NotificationEntityInterface $entity The notification entity.
+     * @return NotifierInterface The resolved notifier to use for sending.
+     */
+    public function resolveNotifier(
+        NotifierInterface $notifier,
+        ContainerInterface $container,
+        NotificationEntityInterface $entity,
+    ): NotifierInterface {
+        return $notifier;
     }
     
     /**
