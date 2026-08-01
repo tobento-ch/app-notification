@@ -1,6 +1,6 @@
 {
     "name": "tobento/app-notification",
-    "version": "2.0",
+    "version": "2.0.1",
     "type": "library",
     "description": "The app notification enables custom notifications, newsletter management and delivery, click and event tracking, and detailed reporting.",
     "keywords": [
@@ -35,6 +35,7 @@
         "tobento/app-translation": "^2.0",
         "tobento/app-user": "^2.0",
         "tobento/app-view": "^2.0",
+        "tobento/app-import-export": "^2.0",
         "tobento/service-collection": "^2.0",
         "tobento/service-repository": "^2.0",
         "tobento/service-repository-storage": "^2.0",
@@ -49,6 +50,7 @@
         "tobento/app-user-web": "^2.0",
         "tobento/app-task": "^2.0",
         "tobento/app-testing": "^2.0",
+        "tobento/app-job": "^2.0",
         "tobento/app-profiler": "^2.0",
         "symfony/fake-chat-notifier": "^7.3",
         "symfony/slack-notifier": "^7.3"
