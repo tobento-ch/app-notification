@@ -22,6 +22,7 @@ use Tobento\App\Notification\Channel\ChannelsInterface;
 use Tobento\App\Notification\Placeholder\PlaceholdersInterface;
 use Tobento\App\Notification\NotificationEntityInterface;
 use Tobento\Service\Notifier\NotificationInterface;
+use Tobento\Service\Notifier\NotifierInterface;
 use Tobento\Service\Notifier\RecipientInterface;
 use Tobento\Service\Repository\ReadRepositoryInterface;
 
@@ -93,13 +94,23 @@ interface NotificationTypeInterface
     public function hasPreviewNotification(): bool;
     
     /**
+     * Returns true if a preview notification can be sent, otherwise false.
+     *
+     * @return bool
+     */
+    public function canSendPreviewNotification(): bool;
+    
+    /**
      * Create a preview notification.
      *
      * @param ContainerInterface $container
      * @param NotificationEntityInterface $entity
      * @return null|NotificationInterface
      */
-    public function createPreviewNotification(ContainerInterface $container, NotificationEntityInterface $entity): null|NotificationInterface;
+    public function createPreviewNotification(
+        ContainerInterface $container,
+        NotificationEntityInterface $entity
+    ): null|NotificationInterface;
     
     /**
      * Returns the recipient repository to send the notification to
@@ -107,17 +118,22 @@ interface NotificationTypeInterface
      * MUST return entities implementing \Tobento\Service\Notifier\RecipientInterface
      *
      * @param ContainerInterface $container
+     * @param NotificationEntityInterface $entity
      * @return null|ReadRepositoryInterface
      */
-    public function recipientRepository(ContainerInterface $container): null|ReadRepositoryInterface;
+    public function recipientRepository(
+        ContainerInterface $container,
+        NotificationEntityInterface $entity
+    ): null|ReadRepositoryInterface;
     
     /**
      * Modify recipients queried from the recipient repository.
      *
      * @param iterable<object> $recipients
+     * @param NotificationEntityInterface $entity
      * @return iterable<int|string, RecipientInterface>
      */
-    public function modifyRepositoryRecipients(iterable $recipients): iterable;
+    public function modifyRepositoryRecipients(iterable $recipients, NotificationEntityInterface $entity): iterable;
     
     /**
      * Returns the where parameters used to query the recipients.
@@ -127,6 +143,20 @@ interface NotificationTypeInterface
      */
     public function getWhereParameters(NotificationEntityInterface $entity): array;
     
+    /**
+     * Resolves the notifier to be used for sending the notification.
+     *
+     * @param NotifierInterface $notifier The current app's notifier.
+     * @param ContainerInterface $container The current app container.
+     * @param NotificationEntityInterface $entity The notification entity.
+     * @return NotifierInterface The resolved notifier to use for sending.
+     */
+    public function resolveNotifier(
+        NotifierInterface $notifier,
+        ContainerInterface $container,
+        NotificationEntityInterface $entity,
+    ): NotifierInterface;
+
     /**
      * Returns the configured placeholders.
      *
