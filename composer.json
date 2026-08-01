@@ -1,6 +1,6 @@
 {
     "name": "tobento/app-notification",
-    "version": "2.0.1",
+    "version": "2.0.2",
     "type": "library",
     "description": "The app notification enables custom notifications, newsletter management and delivery, click and event tracking, and detailed reporting.",
     "keywords": [
