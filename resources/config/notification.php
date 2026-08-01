@@ -79,17 +79,27 @@ return [
         ): NotificationTypesInterface {
             return new NotificationTypes(
                 new Type\NewsletterNotification(
-                    channels: $channels, //->only('mail'),
+                    channels: $channels->except('browser'), //->only('mail'),
                     topics: $topics,
                 ),
                 new Type\UsersNotification(
                     channels: $channels, //->only('mail'),
                 ),
                 new Type\ResetPasswordNotification(
-                    channels: $channels, // ->only('mail')
+                    channels: $channels->except('browser'), // ->only('mail')
                     supportedAppIds: ['root'],
                     allowedExecutions: ['send', 'queue', 'skip']
                 ),
+                
+                /* 
+                 * BrowserGuestNotification is optional. 
+                 * Use it only if your app needs to send browser notifications to guest visitors.
+                 * Documentation: https://github.com/tobento-ch/app-notification#browser-guest-notification-feature
+                 */
+                /*new Type\BrowserGuestNotification(
+                    channels: $channels->only('browser'),
+                    supportedApps: ['frontend' => 'Frontend'],
+                ),*/
             );
         },
         
@@ -103,6 +113,7 @@ return [
                 new Channel\Storage(),
                 new Channel\Chat(),
                 new Channel\Push(),
+                new Channel\Browser(),
             );
         },
         
