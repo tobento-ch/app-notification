@@ -158,6 +158,6 @@ class SendNotificationRegistry extends Task
             $input['--encrypt'] = null;
         }
         
-        return new CommandTask(command: 'notification:send', input: $input);
+        return new CommandTask(command: 'notifications:send', input: $input);
     }
 }
