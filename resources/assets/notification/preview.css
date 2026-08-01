@@ -9,3 +9,21 @@
 .smartphone {border: 5px solid var(--color-gray-100); border-radius: 1rem; max-width: 300px; height: 500px;}
 .smartphone-head {background: var(--color-gray-100); padding: 1rem;}
 .smartphone-body {padding: 1rem;}
+
+.browser {border: 5px solid var(--color-gray-100); border-top: 0;}
+.browser-head {background: var(--color-gray-100); padding: 1rem;}
+.browser-body {padding: 1rem; width: 100%; min-height: 450px;}
+.browser-controls {display: flex; justify-content: flex-end; gap: .4rem; margin-bottom: .5rem;}
+.browser-dot {width: .75rem; height: .75rem; border-radius: 50%; display: inline-block;}
+.browser-dot-red {background: #ff5f57;}
+.browser-dot-yellow {background: #ffbd2e;}
+.browser-dot-green {background: #28c840;}
+.browser-urlbar {background: var(--color-white); border: 1px solid var(--color-gray-300); padding: .5rem .75rem; border-radius: .25rem;    font-size: .875rem; max-width: 500px;}
+.browser-url {color: var(--color-gray-900);}
+.browser-notification {position: relative; max-width: 300px; margin-left: auto; display: flex; flex-direction: column; gap: .75rem; border: 1px solid var(--color-gray-300); padding: 1rem; border-radius: .5rem;}
+.browser-notification-success { border: 2px solid #4caf50; }
+.browser-notification-warning { border: 2px solid #ff9800; }
+.browser-notification-error   { border: 2px solid #f44336; }
+.browser-notification-info    { border: 2px solid #2196f3; }
+.browser-notification-neutral { border: 2px solid #9e9e9e; }
+.browser-notification-close {position: absolute; right: 10px; top: 5px; cursor: pointer; font-size: 16px;}
