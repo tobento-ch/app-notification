@@ -43,6 +43,7 @@ class CustomNotificationTest extends \Tobento\App\Testing\TestCase
         $this->assertInstanceof(Message\ToStorage::class, $notification);
         $this->assertInstanceof(Message\ToChat::class, $notification);
         $this->assertInstanceof(Message\ToPush::class, $notification);
+        $this->assertInstanceof(Message\ToBrowser::class, $notification);
     }
     
     public function testToMailMethod()
@@ -296,6 +297,57 @@ class CustomNotificationTest extends \Tobento\App\Testing\TestCase
         $notification->toChat(
             recipient: new AddressRecipient(new Address(key: 'primary')),
             channel: 'mail',
+            container: $app->container(),
+        );
+    }
+    
+    public function testToBrowserMethod()
+    {
+        $app = $this->bootingApp();
+
+        $notification = new CustomNotification(
+            entity: new NotificationEntity(['id' => 1, 'type' => 'users']),
+        );
+
+        $message = $notification->toBrowser(
+            recipient: new AddressRecipient(new Address(key: 'primary', name: 'John Doe', locale: 'en')),
+            channel: 'browser',
+            container: $app->container(),
+        );
+
+        $this->assertInstanceof(Message\BrowserInterface::class, $message);
+    }
+
+    public function testToBrowserMethodThrowsChannelNotFoundExceptionIfNotExists()
+    {
+        $this->expectException(ChannelNotFoundException::class);
+
+        $app = $this->bootingApp();
+
+        $notification = new CustomNotification(
+            entity: new NotificationEntity(['id' => 1, 'type' => 'newsletter']),
+        );
+
+        $notification->toBrowser(
+            recipient: new AddressRecipient(new Address(key: 'primary')),
+            channel: 'browser-foo',
+            container: $app->container(),
+        );
+    }
+
+    public function testToBrowserMethodThrowsUndefinedMessageExceptionIfUnsupportedMessage()
+    {
+        $this->expectException(UndefinedMessageException::class);
+
+        $app = $this->bootingApp();
+
+        $notification = new CustomNotification(
+            entity: new NotificationEntity(['id' => 1, 'type' => 'newsletter']),
+        );
+
+        $notification->toBrowser(
+            recipient: new AddressRecipient(new Address(key: 'primary')),
+            channel: 'mail', // wrong channel type
             container: $app->container(),
         );
     }
