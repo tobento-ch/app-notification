@@ -17,12 +17,15 @@ use Tobento\App\AppInterface;
 use Tobento\App\Notification\Channel\ChannelsInterface;
 use Tobento\App\Notification\Feature\Notifications;
 use Tobento\App\Notification\Notification\CustomNotification;
+use Tobento\App\Notification\Notification\ReplacingCustomNotification;
+use Tobento\App\Notification\NotificationEntity;
 use Tobento\App\Notification\NotificationTypesInterface;
 use Tobento\App\RateLimiter\Middleware\RateLimitRequests;
 use Tobento\App\Seeding\User\UserFactory;
 use Tobento\App\User\Web\Notification\ResetPassword;
 use Tobento\Service\Notifier\ChannelMessagesInterface;
 use Tobento\Service\Notifier\Notification;
+use Tobento\Service\Notifier\NotificationAdapterInterface;
 use Tobento\Service\Notifier\Parameter\Queue;
 use Tobento\Service\Notifier\Recipient;
 use Tobento\Service\Seeder\SeedInterface;
@@ -358,5 +361,50 @@ class ReplacesCustomNotificationsTest extends \Tobento\App\Crud\Testing\Abstract
             return $messages->successful()->channelNames() === ['mail']
                 && $recipient->getAddressForChannel('mail', $notification)?->email() === 'tom@example.com';
         });
+    }
+    
+    public function testReplacedNotificationIsAvailableAsAdaptedNotification()
+    {
+        $notifier = $this->fakeNotifier();
+        
+        $app = $this->bootingApp();
+        $this->getSeedFactory([
+            'type' => 'custom.named.notification',
+            'replaces_notification' => 'welcome',
+        ])->times(1)->create();
+
+        $notification = new Notification(
+            subject: 'Welcome',
+            content: 'Welcome Content.',
+            channels: ['mail', 'sms'],
+        )->name('welcome');
+        
+        $notifier->notifier()->send($notification, new Recipient(email: 'tom@example.com'));
+
+        $notifier->assertSent(Notification::class, function(ChannelMessagesInterface $messages) use ($notification): bool {
+            $sent = $messages->notification();
+            
+            $this->assertInstanceOf(ReplacingCustomNotification::class, $sent);
+            $this->assertInstanceOf(NotificationAdapterInterface::class, $sent);
+            $this->assertSame($notification, $sent->adaptedNotification());
+            $this->assertSame('custom.named.notification', $sent->getName());
+            
+            return true;
+        });
+    }
+    
+    public function testCreatedNotificationWithoutReplacedNotificationIsNotAnAdapter()
+    {
+        $app = $this->bootingApp();
+        $type = $app->get(NotificationTypesInterface::class)->get('custom.named.notification');
+        
+        $notification = $type->createNotification(
+            container: $app->container(),
+            entity: new NotificationEntity(['id' => 1, 'type' => 'custom.named.notification']),
+        );
+        
+        $this->assertInstanceOf(CustomNotification::class, $notification);
+        $this->assertNotInstanceOf(NotificationAdapterInterface::class, $notification);
+        $this->assertSame('custom.named.notification', $notification->getName());
     }
 }
