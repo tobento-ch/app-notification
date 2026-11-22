@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Tobento\App\Notification\Notifier;
 
 use Tobento\App\Notification\Notification\CustomNotification;
+use Tobento\App\Notification\NotificationTypesInterface;
 use Tobento\App\Notifier\Formatting\Notification;
 use Tobento\App\Notifier\Formatting\NotificationFormatterInterface;
 
@@ -22,10 +23,22 @@ use Tobento\App\Notifier\Formatting\NotificationFormatterInterface;
  */
 class BrowserChannelNotificationFormatter implements NotificationFormatterInterface
 {
+    /**
+     * Create a new instance.
+     *
+     * @param null|NotificationTypesInterface $types
+     */
+    public function __construct(
+        protected null|NotificationTypesInterface $types = null,
+    ) {}
+    
     public function format(Notification $notification): Notification
     {
-        // Format only custom notifications:
-        if ($notification->name() !== CustomNotification::class) {
+        // Format only custom notifications, replacing ones are named by their type:
+        if (
+            $notification->name() !== CustomNotification::class
+            && !$this->types?->has($notification->name())
+        ) {
             return $notification;
         }
         
