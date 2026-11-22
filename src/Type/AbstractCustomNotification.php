@@ -25,6 +25,7 @@ use Tobento\App\Crud\Field\FieldsInterface;
 use Tobento\App\Notification\Channel\ChannelsInterface;
 use Tobento\App\Notification\Crud\PlaceholdersField;
 use Tobento\App\Notification\Notification\CustomNotification;
+use Tobento\App\Notification\Notification\ReplacingCustomNotification;
 use Tobento\App\Notification\Notification\NullNotification;
 use Tobento\App\Notification\NotificationEntityInterface;
 use Tobento\App\Notification\NotificationTypeInterface;
@@ -225,14 +226,19 @@ abstract class AbstractCustomNotification implements NotificationTypeInterface
         null|NotificationInterface $notification = null,
     ): NotificationInterface {
         
+        // Only a notification replacing another one is an adapter,
+        // so listeners never mistake a preview for the replaced notification:
         if (is_null($notification)) {
-            $notification = $this->createPreviewNotification(
-                container: $container,
+            $notification = new CustomNotification(
                 entity: $entity,
+                notification: $this->createPreviewNotification(container: $container, entity: $entity),
             );
+        } else {
+            $notification = new ReplacingCustomNotification(entity: $entity, replacedNotification: $notification);
         }
-
-        $notification = new CustomNotification(entity: $entity, notification: $notification)->name($this->name());
+        
+        // Keep the type name, as it is used to replace and format notifications:
+        $notification->name($this->name());
         
         $execution = $entity->get('options.execution', $this->defaultExecution);
         
