@@ -529,6 +529,34 @@ You may consider using the [App Backend](https://github.com/tobento-ch/apps) to 
 
 In addition, you may check out the [Apps](https://github.com/tobento-ch/apps) bundle if you want to support multiple apps.
 
+**Accessing the replaced notification**
+
+A replacing custom notification implements the [Notification Adapter](https://github.com/tobento-ch/service-notifier#notification-adapter) interface. This way, the replaced notification is still available, e.g. in event listeners:
+
+```php
+use Tobento\Service\Notifier\Event\NotificationSent;
+use Tobento\Service\Notifier\NotificationAdapterInterface;
+
+class OrderNotifiedListener
+{
+    public function __invoke(NotificationSent $event): void
+    {
+        $notification = $event->messages()->notification();
+        
+        if ($notification instanceof NotificationAdapterInterface) {
+            $notification = $notification->adaptedNotification();
+        }
+        
+        if (! $notification instanceof OrderNotification) {
+            return;
+        }
+        
+        // The channels the recipient was notified on:
+        $channels = $event->messages()->successful()->channelNames();
+    }
+}
+```
+
 ### Users Notification Feature
 
 #### Register User Notification
