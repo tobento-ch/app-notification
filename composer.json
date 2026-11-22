@@ -1,6 +1,6 @@
 {
     "name": "tobento/app-notification",
-    "version": "2.0.2",
+    "version": "2.0.3",
     "type": "library",
     "description": "The app notification enables custom notifications, newsletter management and delivery, click and event tracking, and detailed reporting.",
     "keywords": [
@@ -22,7 +22,7 @@
     "minimum-stability": "dev",
     "prefer-stable": true,
     "require": {
-        "php": ">=8.0",
+        "php": ">=8.4",
         "tobento/app": "^2.0",
         "tobento/app-block": "^2.0",
         "tobento/app-card": "^2.0",
@@ -63,7 +63,8 @@
     "autoload-dev": {
         "psr-4": {
             "Tobento\\App\\Notification\\Test\\": "tests",
-            "Tobento\\Service\\Console\\Test\\": "vendor/tobento/service-console/tests"
+            "Tobento\\Service\\Console\\Test\\": "vendor/tobento/service-console/tests",
+            "App\\": "build/src"
         }
     },
     "scripts": {
