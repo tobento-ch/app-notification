@@ -26,6 +26,7 @@ use Tobento\App\Crud\Field\FieldsInterface;
 use Tobento\App\Crud\Html;
 use Tobento\App\Http\Exception\HttpException;
 use Tobento\App\Http\Exception\NotFoundException;
+use Tobento\App\Notification\Channel\Traits\ResolvesMessageLanguage;
 use Tobento\App\Notification\NotificationEntityInterface;
 use Tobento\Service\Notifier\NotificationInterface;
 use Tobento\App\Notification\NotificationTypeInterface;
@@ -47,6 +48,8 @@ use function Tobento\App\Translation\trans;
  */
 class Browser implements ChannelInterface, BrowserMessageInterface
 {
+    use ResolvesMessageLanguage;
+    
     /**
      * Create a new instance.
      *
@@ -114,7 +117,9 @@ class Browser implements ChannelInterface, BrowserMessageInterface
             notification: $notification,
         );
 
-        $locale = $recipient->getLocale();
+        // The language the message is sent in, which may be a fallback language:
+        $language = $this->messageLanguage(recipient: $recipient, type: $type, entity: $entity, container: $container);
+        $locale = $language->key();
 
         // Translatable fields
         $title = $replacer->replace(
