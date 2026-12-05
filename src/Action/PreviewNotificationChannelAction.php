@@ -19,20 +19,10 @@ use Tobento\App\Http\Exception\NotFoundException;
 use Tobento\App\Notification\Channel\ChannelsInterface;
 use Tobento\App\Notification\NotificationRepositoryInterface;
 use Tobento\App\Notification\NotificationTypesInterface;
-use Tobento\Service\Language\LanguagesInterface;
 use Tobento\Service\Requester\RequesterInterface;
 
 class PreviewNotificationChannelAction
 {
-    /**
-     * Create a new instance.
-     *
-     * @param LanguagesInterface $languages
-     */
-    public function __construct(
-        protected LanguagesInterface $languages,
-    ) {}
-    
     /**
      * Displays the notification preview page for the specific channel.
      *
@@ -71,12 +61,15 @@ class PreviewNotificationChannelAction
             throw new NotFoundException();
         }
         
+        // The languages of the type, the notification is written in:
+        $languages = $type->languages(container: $app->container(), entity: $entity);
+        
         $language = $requester->input()->get('language', '');
         
-        if ($this->languages->has($language)) {
-            $locale = $this->languages->get($language)->key();
+        if (is_string($language) && $languages->has($language)) {
+            $locale = $languages->get($language)->key();
         } else {
-            $locale = $this->languages->default()->key();
+            $locale = $languages->default()->key();
         }
         
         return $channels->get($channel)->toPreviewResponse(container: $app->container(), entity: $entity, locale: $locale);
