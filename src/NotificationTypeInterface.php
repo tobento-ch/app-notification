@@ -21,6 +21,7 @@ use Tobento\App\Crud\Field\FieldsInterface;
 use Tobento\App\Notification\Channel\ChannelsInterface;
 use Tobento\App\Notification\Placeholder\PlaceholdersInterface;
 use Tobento\App\Notification\NotificationEntityInterface;
+use Tobento\Service\Language\LanguagesInterface;
 use Tobento\Service\Notifier\NotificationInterface;
 use Tobento\Service\Notifier\NotifierInterface;
 use Tobento\Service\Notifier\RecipientInterface;
@@ -125,6 +126,19 @@ interface NotificationTypeInterface
         ContainerInterface $container,
         NotificationEntityInterface $entity
     ): null|ReadRepositoryInterface;
+    
+    /**
+     * Returns the languages the notification is written and sent in,
+     * usually the languages of the recipients.
+     *
+     * The message of each channel is written per language, and sent to a
+     * recipient in the language of the recipient's locale.
+     *
+     * @param ContainerInterface $container
+     * @param NotificationEntityInterface $entity
+     * @return LanguagesInterface
+     */
+    public function languages(ContainerInterface $container, NotificationEntityInterface $entity): LanguagesInterface;
     
     /**
      * Modify recipients queried from the recipient repository.
