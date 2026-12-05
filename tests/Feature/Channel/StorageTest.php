@@ -25,6 +25,8 @@ use Tobento\Service\User\Address;
 
 class StorageTest extends \Tobento\App\Testing\TestCase
 {
+    use \Tobento\App\Testing\Addon\LanguagesAddon;
+    
     public function createApp(): AppInterface
     {
         $app = $this->createTmpApp(rootDir: __DIR__.'/../../..');
@@ -99,6 +101,7 @@ class StorageTest extends \Tobento\App\Testing\TestCase
     
     public function testToStorageMessageMethodInAnotherLanguage()
     {
+        $this->withLanguages('en', 'de');
         $app = $this->bootingApp();
         
         $message = new Storage()->toStorageMessage(
@@ -132,8 +135,46 @@ class StorageTest extends \Tobento\App\Testing\TestCase
         );
         
         $this->assertStringContainsString('Sehr geehrter Herr John Doe - Neuigkeiten - http://localhost/nft', $message->getData()['message']);
-    }    
+    }
     
+    public function testToStorageMessageMethodUsesDefaultLanguageIfRecipientLanguageNotExists()
+    {
+        $this->withLanguages('en', 'de');
+        $app = $this->bootingApp();
+        
+        $message = new Storage()->toStorageMessage(
+            recipient: new AddressRecipient(new Address(
+                key: 'primary',
+                userId: 1,
+                salutation: 'mr',
+                name: 'John Doe',
+                smartphone: '999666333',
+                locale: 'fr',
+            )),
+            channel: 'storage',
+            type: $app->get(NotificationTypesInterface::class)->get('newsletter'),
+            entity: new NotificationEntity([
+                'id' => 1,
+                'type' => 'newsletter',
+                'data' => [
+                    'storage' => [
+                        'message' => [
+                            'en' => '{{greeting}} - News - http://localhost/link',
+                            'de' => '{{greeting}} - Neuigkeiten - http://localhost/link'
+                        ],
+                    ],
+                ],
+                'options' => [
+                    'tracking' => ['enabled' => true],
+                ],
+            ]),
+            notification: null,
+            container: $app->container(),
+        );
+        
+        $this->assertStringContainsString(' - News - http://localhost/nft', $message->getData()['message']);
+    }
+
     public function testRenderPreviewMethod()
     {
         $app = $this->bootingApp();
