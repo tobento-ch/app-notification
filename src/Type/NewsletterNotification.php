@@ -27,6 +27,7 @@ use Tobento\App\Crud\Entity\EntityInterface;
 use Tobento\App\Crud\Field;
 use Tobento\App\Crud\Field\FieldInterface;
 use Tobento\App\Crud\Field\FieldsInterface;
+use Tobento\App\Language\ContentLanguagesInterface;
 use Tobento\App\Notification\Channel\ChannelsInterface;
 use Tobento\App\Notification\Card\MostClickedLinksCard;
 use Tobento\App\Notification\Card\MostTrackedEventsCard;
@@ -44,6 +45,7 @@ use Tobento\App\Notification\ReportAwareInterface;
 use Tobento\App\Notification\Tracking\ClickRepositoryInterface;
 use Tobento\App\Notification\NotificationEntityInterface;
 use Tobento\Service\Dater\Dater;
+use Tobento\Service\Language\LanguagesInterface;
 use Tobento\Service\Notifier\Notification;
 use Tobento\Service\Notifier\NotificationInterface;
 use Tobento\Service\Notifier\NotifierInterface;
@@ -62,6 +64,8 @@ class NewsletterNotification implements NotificationTypeInterface, ReportAwareIn
      * @param null|TopicsInterface $topics
      * @param bool $trackingOptions
      * @param string $blockEditorName
+     * @param int $unsubscribeLinkExpiresInDays
+     * @param class-string<LanguagesInterface> $languages The languages of the recipients, resolved from the container.
      */
     public function __construct(
         protected ChannelsInterface $channels,
@@ -69,6 +73,7 @@ class NewsletterNotification implements NotificationTypeInterface, ReportAwareIn
         protected bool $trackingOptions = true,
         protected string $blockEditorName = 'mail',
         protected int $unsubscribeLinkExpiresInDays = 30,
+        protected string $languages = ContentLanguagesInterface::class,
     ) {}
     
     /**
@@ -184,6 +189,19 @@ class NewsletterNotification implements NotificationTypeInterface, ReportAwareIn
         }
         
         return null;
+    }
+    
+    /**
+     * Returns the languages the notification is written and sent in,
+     * usually the languages of the recipients.
+     *
+     * @param ContainerInterface $container
+     * @param NotificationEntityInterface $entity
+     * @return LanguagesInterface
+     */
+    public function languages(ContainerInterface $container, NotificationEntityInterface $entity): LanguagesInterface
+    {
+        return $container->get($this->languages);
     }
     
     /**
