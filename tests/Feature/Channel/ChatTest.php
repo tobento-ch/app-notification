@@ -25,6 +25,8 @@ use Tobento\Service\User\Address;
 
 class ChatTest extends \Tobento\App\Testing\TestCase
 {
+    use \Tobento\App\Testing\Addon\LanguagesAddon;
+    
     public function createApp(): AppInterface
     {
         $app = $this->createTmpApp(rootDir: __DIR__.'/../../..');
@@ -94,6 +96,7 @@ class ChatTest extends \Tobento\App\Testing\TestCase
     
     public function testToChatMessageMethodInAnotherLanguage()
     {
+        $this->withLanguages('en', 'de');
         $app = $this->bootingApp();
         
         $message = new Chat()->toChatMessage(
@@ -126,8 +129,45 @@ class ChatTest extends \Tobento\App\Testing\TestCase
         );
         
         $this->assertStringContainsString('Sehr geehrter Herr John Doe - Neuigkeiten - http://localhost/nft', $message->getSubject());
-    }    
+    }
     
+    public function testToChatMessageMethodUsesDefaultLanguageIfRecipientLanguageNotExists()
+    {
+        $this->withLanguages('en', 'de');
+        $app = $this->bootingApp();
+        
+        $message = new Chat()->toChatMessage(
+            recipient: new AddressRecipient(new Address(
+                key: 'primary',
+                salutation: 'mr',
+                name: 'John Doe',
+                smartphone: '999666333',
+                locale: 'fr',
+            )),
+            channel: 'chat',
+            type: $app->get(NotificationTypesInterface::class)->get('newsletter'),
+            entity: new NotificationEntity([
+                'id' => 1,
+                'type' => 'newsletter',
+                'data' => [
+                    'chat' => [
+                        'subject' => [
+                            'en' => '{{greeting}} - News - http://localhost/link',
+                            'de' => '{{greeting}} - Neuigkeiten - http://localhost/link'
+                        ],
+                    ],
+                ],
+                'options' => [
+                    'tracking' => ['enabled' => true],
+                ],
+            ]),
+            notification: null,
+            container: $app->container(),
+        );
+        
+        $this->assertStringContainsString(' - News - http://localhost/nft', $message->getSubject());
+    }
+
     public function testRenderPreviewMethod()
     {
         $app = $this->bootingApp();
