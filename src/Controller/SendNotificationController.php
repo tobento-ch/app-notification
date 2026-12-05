@@ -22,10 +22,10 @@ use Tobento\App\Notification\NotificationTypeInterface;
 use Tobento\App\Notification\NotificationTypesInterface;
 use Tobento\App\Notifier\AvailableChannelsInterface;
 use Tobento\App\Validation\Http\ValidationRequest;
+use Tobento\Service\Language\LanguagesInterface;
 use Tobento\Service\Notifier\AddressRecipient;
 use Tobento\Service\Notifier\NotifierInterface;
 use Tobento\Service\Notifier\RecipientInterface;
-use Tobento\Service\Language\LanguagesInterface;
 use Tobento\Service\Responser\ResponserInterface;
 use Tobento\Service\Routing\RouterInterface;
 use Tobento\Service\Translation\TranslatorInterface;
@@ -35,21 +35,13 @@ use Tobento\Service\Validation\ValidationInterface;
 class SendNotificationController
 {
     /**
-     * Create a new SendNotificationController instance.
-     *
-     * @param LanguagesInterface $languages
-     */
-    public function __construct(
-        protected LanguagesInterface $languages,
-    ) {}
-        
-    /**
      * Display the send form.
      *
      * @param int|string $id The notification id to send.
      * @param NotificationRepositoryInterface $notificationRepository
      * @param NotificationTypesInterface $types
      * @param AvailableChannelsInterface $availableChannels
+     * @param ContainerInterface $container
      * @param ResponserInterface $responser
      * @return ResponseInterface
      */
@@ -58,6 +50,7 @@ class SendNotificationController
         NotificationRepositoryInterface $notificationRepository,
         NotificationTypesInterface $types,
         AvailableChannelsInterface $availableChannels,
+        ContainerInterface $container,
         ResponserInterface $responser,
     ): ResponseInterface {
         if (is_null($entity = $notificationRepository->findById($id))) {
@@ -79,7 +72,8 @@ class SendNotificationController
             data: [
                 'entity' => $entity,
                 'availableChannels' => $availableChannels->only($entity->notifyVia()),
-                'locales' => $this->languages->column('name', 'key'),
+                // The languages of the type, the notification is written in:
+                'locales' => $type->languages(container: $container, entity: $entity)->column('name', 'key'),
             ],
         );
     }
@@ -125,9 +119,15 @@ class SendNotificationController
             throw new NotFoundException();
         }
         
+        // The languages of the type, the notification is written in:
+        $languages = $type->languages(container: $container, entity: $entity);
+        
         // request validation:
         $validation = $request->validate(
-            rules: $this->validationRules($availableChannels->only($entity->notifyVia())),
+            rules: $this->validationRules(
+                availableChannels: $availableChannels->only($entity->notifyVia()),
+                languages: $languages,
+            ),
         );
         
         $recipients = [];
@@ -146,7 +146,8 @@ class SendNotificationController
             
             $availableChannels = $availableChannels->only($channelMessages->channelNames());
 
-            $language = $this->languages->get($channelMessages->recipient()->getLocale())->name();
+            $locale = $channelMessages->recipient()->getLocale();
+            $language = $languages->get($locale)?->name() ?? $locale;
             
             $responser->messages()->add(
                 level: 'success',
@@ -203,9 +204,10 @@ class SendNotificationController
      * Returns the validation rules.
      *
      * @param AvailableChannelsInterface $availableChannels
+     * @param LanguagesInterface $languages
      * @return array
      */
-    protected function validationRules(AvailableChannelsInterface $availableChannels): array
+    protected function validationRules(AvailableChannelsInterface $availableChannels, LanguagesInterface $languages): array
     {
         $rules = [
             'salutation' => 'in:ms:mr',
@@ -214,7 +216,7 @@ class SendNotificationController
                 'required',
                 'array',
                 'minItems:1',
-                ['eachIn', $this->languages->column('key')],
+                ['eachIn', $languages->column('key')],
             ],
         ];
 
