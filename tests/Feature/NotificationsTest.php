@@ -164,7 +164,7 @@ class NotificationsTest extends \Tobento\App\Crud\Testing\AbstractCrudTestCase
 
         $http->followRedirects()
             ->assertStatus(200)
-            ->assertCrudFormFieldExists(field: 'type', errorText: 'The type items are invalid.');
+            ->assertCrudFormFieldExists(field: 'type', errorText: 'The Notification Type items are invalid.');
     }
     
     public function testStoreActionFailsWithoutPermission()
