@@ -25,6 +25,8 @@ use Tobento\Service\User\Address;
 
 class BrowserTest extends \Tobento\App\Testing\TestCase
 {
+    use \Tobento\App\Testing\Addon\LanguagesAddon;
+    
     public function createApp(): AppInterface
     {
         $app = $this->createTmpApp(rootDir: __DIR__.'/../../..');
@@ -101,6 +103,7 @@ class BrowserTest extends \Tobento\App\Testing\TestCase
 
     public function testToBrowserMessageMethodInAnotherLanguage()
     {
+        $this->withLanguages('en', 'de');
         $app = $this->bootingApp();
 
         $message = new Browser()->toBrowserMessage(
@@ -139,6 +142,49 @@ class BrowserTest extends \Tobento\App\Testing\TestCase
 
         $this->assertSame('Neuigkeiten', $message->getData()['title']);
         $this->assertStringContainsString('Sehr geehrter Herr John Doe - Neuigkeiten', $message->getData()['message']);
+    }
+    
+    public function testToBrowserMessageMethodUsesDefaultLanguageIfRecipientLanguageNotExists()
+    {
+        $this->withLanguages('en', 'de');
+        $app = $this->bootingApp();
+
+        $message = new Browser()->toBrowserMessage(
+            recipient: new AddressRecipient(new Address(
+                key: 'primary',
+                userId: 1,
+                salutation: 'mr',
+                name: 'John Doe',
+                smartphone: '999666333',
+                locale: 'fr',
+            )),
+            channel: 'browser',
+            type: $app->get(NotificationTypesInterface::class)->get('newsletter'),
+            entity: new NotificationEntity([
+                'id' => 1,
+                'type' => 'newsletter',
+                'data' => [
+                    'browser' => [
+                        'title' => [
+                            'en' => 'News',
+                            'de' => 'Neuigkeiten',
+                        ],
+                        'message' => [
+                            'en' => '{{greeting}} - News',
+                            'de' => '{{greeting}} - Neuigkeiten',
+                        ],
+                    ],
+                ],
+                'options' => [
+                    'tracking' => ['enabled' => true],
+                ],
+            ]),
+            notification: null,
+            container: $app->container(),
+        );
+        
+        $this->assertSame('News', $message->getData()['title']);
+        $this->assertStringContainsString(' - News', $message->getData()['message']);
     }
 
     public function testRenderPreviewMethod()
