@@ -195,6 +195,73 @@ class MailTest extends \Tobento\App\Testing\TestCase
         $this->assertSame('datei.pdf', $message->parameters()->first()->filename());
     }
     
+    public function testToMailMessageMethodUsesDefaultLanguageIfRecipientLanguageNotExists()
+    {
+        $this->withLanguages('en', 'de');
+        $fileStorage = $this->fakeFileStorage();
+        $http = $this->fakeHttp();
+        $app = $this->getApp();
+        $app->on(MailEditorFactory::class, function(MailEditorFactory $factory, LanguagesInterface $languages) {
+            return $factory->withLanguages($languages);
+        });
+        
+        $app->booting();
+        $fileStorage->storage(name: 'uploads-private')->write(
+            path: 'file.pdf',
+            content: (string)$http->getFileFactory()->createFile('file.pdf')->getStream()
+        );
+        
+        $message = new Mail()->toMailMessage(
+            recipient: new AddressRecipient(new Address(
+                key: 'primary',
+                salutation: 'mr',
+                name: 'John Doe',
+                email: 'john.doe@example.com',
+                locale: 'fr',
+            )),
+            channel: 'mail',
+            type: $app->get(NotificationTypesInterface::class)->get('newsletter'),
+            entity: new NotificationEntity([
+                'id' => 1,
+                'type' => 'newsletter',
+                'data' => [
+                    'mail' => [
+                        'subject' => ['en' => '{{greeting}} - News', 'de' => '{{greeting}} - Neuigkeiten'],
+                        'message' => [
+                            [
+                                'type' => 'text',
+                                'editor' => 'mail',
+                                'status' => 'active',
+                                'id' => 1,
+                                'translation' => [
+                                    'en' => '{{greeting}} - Lorem <a href="http://localhost/link">link</a>',
+                                    'de' => '{{greeting}} - DE <a href="http://localhost/link">link</a>'
+                                ],
+                            ],
+                        ],
+                        'attachments' => [
+                            ['src' => ['en' => 'file.pdf'], 'storage' => 'uploads-private'],
+                            ['src' => ['de' => 'datei.pdf'], 'storage' => 'uploads-private'],
+                        ],
+                    ],
+                ],
+                'options' => [
+                    'tracking' => ['enabled' => true],
+                ],
+            ]),
+            notification: null,
+            container: $app->container(),
+        );
+        
+        $this->assertStringContainsString(' - News', $message->getSubject());
+        $this->assertSame('en', $message->getHtml()->data()['locale']);
+        
+        $blockHtml = $message->getHtml()->data()['blocks'][0]->render(view: $app->get(ViewInterface::class));
+        
+        $this->assertStringContainsString(' - Lorem', $blockHtml);
+        $this->assertSame('file.pdf', $message->parameters()->first()->filename());
+    }
+
     public function testRenderPreviewMethod()
     {
         $app = $this->bootingApp();
