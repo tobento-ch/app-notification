@@ -50,7 +50,7 @@ class NewsletterSubscriberCrudController extends AbstractCrudController
      * @param SubscriberRepositoryInterface $repository
      * @property TopicsInterface $topics
      * @property AclInterface $acl
-     * @property LanguagesInterface $languages
+     * @property LanguagesInterface $languages The languages of the subscribers, set by the feature.
      * @property null|SubscriberOwnerRepositoryInterface $ownerRepository
      * @property null|SubscriberOwnerContextInterface $ownerContext
      */
