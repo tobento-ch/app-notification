@@ -22,6 +22,7 @@ use Tobento\App\Crud\Entity\EntityInterface;
 use Tobento\App\Crud\Field;
 use Tobento\App\Crud\Field\FieldInterface;
 use Tobento\App\Crud\Field\FieldsInterface;
+use Tobento\App\Language\ContentLanguagesInterface;
 use Tobento\App\Notification\Channel\ChannelsInterface;
 use Tobento\App\Notification\Crud\PlaceholdersField;
 use Tobento\App\Notification\Notification\CustomNotification;
@@ -32,6 +33,7 @@ use Tobento\App\Notification\NotificationTypeInterface;
 use Tobento\App\Notification\Placeholder\Placeholder;
 use Tobento\App\Notification\Placeholder\Placeholders;
 use Tobento\App\Notification\Placeholder\PlaceholdersInterface;
+use Tobento\Service\Language\LanguagesInterface;
 use Tobento\Service\Notifier\NotificationInterface;
 use Tobento\Service\Notifier\NotifierInterface;
 use Tobento\Service\Notifier\Parameter\Queue;
@@ -106,6 +108,9 @@ abstract class AbstractCustomNotification implements NotificationTypeInterface
      * @param array<array-key, string> $allowedQueueNames
      * @param bool $trackingOptions
      * @param string $blockEditorName
+     * @param class-string<LanguagesInterface>|array<string, class-string<LanguagesInterface>> $languages
+     *        The languages of the recipients, resolved from the container. A class-string for all apps,
+     *        or keyed by app id if the recipients of the supported apps have different languages.
      */
     final public function __construct(
         protected ChannelsInterface $channels,
@@ -115,6 +120,7 @@ abstract class AbstractCustomNotification implements NotificationTypeInterface
         protected array $allowedQueueNames = ['file'],
         protected bool $trackingOptions = true,
         protected string $blockEditorName = 'mail',
+        protected string|array $languages = ContentLanguagesInterface::class,
     ) {}
 
     /**
@@ -161,6 +167,35 @@ abstract class AbstractCustomNotification implements NotificationTypeInterface
         NotificationEntityInterface $entity
     ): null|ReadRepositoryInterface {
         return null;
+    }
+    
+    /**
+     * Returns the languages the notification is written and sent in,
+     * usually the languages of the recipients.
+     *
+     * If the languages are keyed by app id, the languages of the app the notification
+     * is used in, falling back to the first supported app id if no app id is stored yet,
+     * and to the content languages if no languages are set for the app id.
+     *
+     * @param ContainerInterface $container
+     * @param NotificationEntityInterface $entity
+     * @return LanguagesInterface
+     */
+    public function languages(ContainerInterface $container, NotificationEntityInterface $entity): LanguagesInterface
+    {
+        $languages = $this->languages;
+        
+        if (is_array($languages)) {
+            $appId = $entity->appId();
+            
+            if ($appId === '') {
+                $appId = $this->supportedAppIds[array_key_first($this->supportedAppIds)] ?? '';
+            }
+            
+            $languages = $languages[$appId] ?? ContentLanguagesInterface::class;
+        }
+        
+        return $container->get($languages);
     }
     
     /**
@@ -293,7 +328,7 @@ abstract class AbstractCustomNotification implements NotificationTypeInterface
         yield new Field\Select(name: 'app_id', label: trans('App ID'))
             ->group(trans('Notification'))
             ->options($this->supportedAppIds())
-            ->infoText(trans('The app ID in which the custom notification should be used.'));
+            ->infoText(trans('The app ID in which the custom notification should be used. The messages are written in the languages of this app. After changing it, save to write the messages in the languages of the new app.'));
         
         yield new Field\Checkboxes(name: 'notify_via', label: trans('Notify via'))
             ->group(trans('Notification'))
