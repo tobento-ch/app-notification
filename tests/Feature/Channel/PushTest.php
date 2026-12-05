@@ -25,6 +25,8 @@ use Tobento\Service\User\Address;
 
 class PushTest extends \Tobento\App\Testing\TestCase
 {
+    use \Tobento\App\Testing\Addon\LanguagesAddon;
+    
     public function createApp(): AppInterface
     {
         $app = $this->createTmpApp(rootDir: __DIR__.'/../../..');
@@ -96,6 +98,7 @@ class PushTest extends \Tobento\App\Testing\TestCase
     
     public function testToPushMessageMethodInAnotherLanguage()
     {
+        $this->withLanguages('en', 'de');
         $app = $this->bootingApp();
         
         $message = new Push()->toPushMessage(
@@ -133,8 +136,50 @@ class PushTest extends \Tobento\App\Testing\TestCase
         
         $this->assertStringContainsString('Sehr geehrter Herr John Doe - Neuigkeiten - http://localhost/nft', $message->getSubject());
         $this->assertStringContainsString('Sehr geehrter Herr John Doe - Nachricht - http://localhost/nft', $message->getContent());
-    }    
+    }
     
+    public function testToPushMessageMethodUsesDefaultLanguageIfRecipientLanguageNotExists()
+    {
+        $this->withLanguages('en', 'de');
+        $app = $this->bootingApp();
+        
+        $message = new Push()->toPushMessage(
+            recipient: new AddressRecipient(new Address(
+                key: 'primary',
+                salutation: 'mr',
+                name: 'John Doe',
+                smartphone: '999666333',
+                locale: 'fr',
+            )),
+            channel: 'push',
+            type: $app->get(NotificationTypesInterface::class)->get('newsletter'),
+            entity: new NotificationEntity([
+                'id' => 1,
+                'type' => 'newsletter',
+                'data' => [
+                    'push' => [
+                        'subject' => [
+                            'en' => '{{greeting}} - News - http://localhost/link',
+                            'de' => '{{greeting}} - Neuigkeiten - http://localhost/link'
+                        ],
+                        'message' => [
+                            'en' => '{{greeting}} - Message - http://localhost/link',
+                            'de' => '{{greeting}} - Nachricht - http://localhost/link'
+                        ],      
+                    ],
+                ],
+                'options' => [
+                    'tracking' => ['enabled' => true],
+                ],
+            ]),
+            notification: null,
+            container: $app->container(),
+        );
+        
+        $this->assertStringContainsString(' - News - http://localhost/nft', $message->getSubject());
+        $this->assertStringContainsString(' - Message - http://localhost/nft', $message->getContent());
+    }
+
     public function testRenderPreviewMethod()
     {
         $app = $this->bootingApp();
