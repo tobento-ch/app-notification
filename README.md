@@ -361,8 +361,11 @@ Do not forget to register the customized notification type in the [notification 
                 // You may disable tracking options:
                 trackingOptions: false, // true default
                 
-                // You may change the block editor:
+                // You may change the block editor, having the same languages as the type:
                 blockEditorName: 'mail', // default
+                
+                // You may change the languages the messages are written in:
+                languages: LanguagesInterface::class, // ContentLanguagesInterface::class default
             ),
         );
     },
@@ -440,7 +443,7 @@ class ResetPasswordNotificationType extends AbstractCustomNotification
     public function createPreviewNotification(ContainerInterface $container, NotificationEntityInterface $entity): null|NotificationInterface
     {
         // you may create a notification for preview.
-        // See file: \Tobento\App\Notification\Type\ResetPasswordNotificationType::class
+        // See file: \Tobento\App\Notification\Type\ResetPasswordNotification::class
         
         return null;
     }
@@ -456,7 +459,7 @@ class ResetPasswordNotificationType extends AbstractCustomNotification
             new Placeholder(
                 key: 'url',
                 value: fn (ResetPassword $notification): string => $notification->url(),
-                description: The url where users can reset theirs password.
+                description: 'The url where users can reset their password.',
             ),
             new Placeholder(
                 key: 'expires.in.seconds',
@@ -468,6 +471,8 @@ class ResetPasswordNotificationType extends AbstractCustomNotification
 ```
 
 Check out the [Placeholders](#placeholders) to learn more about it.
+
+The languages the messages are written in are defined when [registering](#register-custom-notification) the type. You may override the ```languages()``` method if you need to resolve them differently, for instance based on the notification entity. More details in the [Configure Language For Notifications](#configure-language-for-notifications) section.
 
 #### Register Custom Notification
 
@@ -498,8 +503,12 @@ Check out the [Placeholders](#placeholders) to learn more about it.
                 // You may disable tracking options:
                 trackingOptions: false, // true default
                 
-                // You may change the block editor:
+                // You may change the block editor, having the same languages as the type:
                 blockEditorName: 'mail', // default
+                
+                // You may change the languages the messages are written in,
+                // as a class or keyed by the supported app ids:
+                languages: ['frontend' => ContentLanguagesInterface::class], // ContentLanguagesInterface::class default
             ),
         );
     },
@@ -579,7 +588,7 @@ Register the users notification type so as to [manage](#manage-user-notification
                 // You may disable tracking options:
                 trackingOptions: false, // true default
                 
-                // You may change the block editor:
+                // You may change the block editor, having the same languages as the type:
                 blockEditorName: 'mail', // default
                 
                 // You may change the name:
@@ -593,6 +602,10 @@ Register the users notification type so as to [manage](#manage-user-notification
                 
                 // You may change the user repository with a custom one:
                 userRepository: CustomerRepositoryInterface::class,
+                
+                // You may change the languages the messages are written in,
+                // matching the locales of the users:
+                languages: ContentLanguagesInterface::class, // LanguagesInterface::class default
             ),
         );
     },
@@ -748,6 +761,9 @@ Add the type to the app's [notification config](#notification-config):
 
                 // You may change the description:
                 description: 'Send browser notifications to guest recipients.',
+                
+                // You may change the languages the messages are written in:
+                languages: LanguagesInterface::class, // ContentLanguagesInterface::class default
             ),
         );
     },
@@ -926,11 +942,14 @@ Register the newsletter notification type so as to [manage](#manage-newsletter-n
                 // You may disable tracking options:
                 trackingOptions: false, // true default
                 
-                // You may change the block editor:
+                // You may change the block editor, having the same languages as the type:
                 blockEditorName: 'mail', // default
                 
                 // You may change the days the unsubscribe link will expire:
                 unsubscribeLinkExpiresInDays: 30, // default
+                
+                // You may change the languages the messages are written in:
+                languages: LanguagesInterface::class, // ContentLanguagesInterface::class default
             ),
         );
     },
@@ -1060,6 +1079,9 @@ In the [config file](#notification-config) you can configure this feature:
         // you may disable the ACL while testing for instance,
         // otherwise only users with the right permissions can access the page.
         withAcl: false,
+        
+        // The languages the subscribers can choose from:
+        languages: ContentLanguagesInterface::class, // default
     ),
 ],
 ```
@@ -2071,28 +2093,129 @@ Finally, in the [database config file](https://github.com/tobento-ch/app-databas
 
 ### Configure Language For Notifications
 
-When using [multiple apps](#using-multiple-apps) you may configure languages for the following services in the backend app.
+Each [notification type](#features) defines the languages its notifications are written in. The [notification messages](#notifications-feature), the [previews](#preview-notification) and the [send for review](#send-notification-for-review) form use the languages of the type.
+
+When sending, each recipient gets the message in the language of its locale. If the notification is not written in the recipient's language, the recipient gets the message in the fallback language or the default language of the type's languages.
+
+The types use the following languages by default:
+
+| Type | Default languages |
+| --- | --- |
+| [Newsletter](#newsletter-feature) | [content languages](https://github.com/tobento-ch/app-language#content-languages) |
+| [Custom notifications](#custom-notifications-feature) | [content languages](https://github.com/tobento-ch/app-language#content-languages) |
+| [Browser guests](#browser-guest-notification-feature) | [content languages](https://github.com/tobento-ch/app-language#content-languages) |
+| [Users](#users-notification-feature) | the languages of the app (```LanguagesInterface```) |
+
+You may change the languages of a type using the ```languages``` parameter in the [notification config](#notification-config):
 
 ```php
-use Tobento\App\Crud\ActionProcessor;
-use Tobento\App\Crud\ActionProcessorInterface;
-use Tobento\App\Notification\Action\PreviewNotificationAction;
-use Tobento\App\Notification\Action\PreviewNotificationChannelAction;
-use Tobento\App\Notification\Controller\SendNotificationController;
-use Tobento\Service\Language\AreaLanguagesInterface;
+use Tobento\App\Language\ContentLanguagesInterface;
+use Tobento\App\Notification\Channel;
+use Tobento\App\Notification\Newsletter;
+use Tobento\App\Notification\NotificationTypes;
+use Tobento\App\Notification\NotificationTypesInterface;
+use Tobento\App\Notification\Type;
+use Tobento\Service\Language\LanguagesInterface;
 
-// Get the languages you support for resources:
-$areaLanguages = $app->get(AreaLanguagesInterface::class);
-$languages = $areaLanguages->get('resources'); // or whatever name you have configured
+'interfaces' => [
 
-// Configure:
-$app->set(ActionProcessorInterface::class, ActionProcessor::class)->with(['languages' => $languages]);
+    NotificationTypesInterface::class =>
+    static function(
+        Channel\ChannelsInterface $channels,
+        Newsletter\TopicsInterface $topics,
+    ): NotificationTypesInterface {
+        return new NotificationTypes(
+            new Type\UsersNotification(
+                channels: $channels,
+                name: 'customers',
+                title: 'Customers',
+                userRepository: CustomerRepositoryInterface::class,
+                // The customers have the content languages:
+                languages: ContentLanguagesInterface::class,
+            ),
+            new ResetPasswordNotificationType(
+                channels: $channels->only('mail', 'sms'),
+                supportedAppIds: ['frontend', 'backend'],
+                // The languages keyed by the supported app ids:
+                languages: [
+                    'frontend' => ContentLanguagesInterface::class,
+                    'backend' => LanguagesInterface::class,
+                ],
+            ),
+        );
+    },
 
-$app->set(PreviewNotificationAction::class)->with(['languages' => $languages]);
+],
+```
 
-$app->set(PreviewNotificationChannelAction::class)->with(['languages' => $languages]);
+**Content Languages**
 
-$app->set(SendNotificationController::class)->with(['languages' => $languages]);
+When using [multiple apps](#using-multiple-apps), the [App Backend](https://github.com/tobento-ch/app-backend) has its own languages for the backend ui. So define the content area in the backend app, with the languages of the app your users visit, so the notifications are written and sent in the languages of your users.
+
+In the ```app/config/language.php``` file of the backend app:
+
+```php
+App\LanguageRepositoryInterface::class => static function(ContainerInterface $c) {
+    $storage = new InMemoryStorage([
+        'languages' => [
+            // the backend ui languages (default area):
+            1 => ['locale' => 'en', 'key' => 'en', 'name' => 'English', 'id' => 1, 'default' => true],
+            // the languages of the app your users visit (content area):
+            2 => ['locale' => 'en', 'key' => 'en', 'name' => 'English', 'id' => 2, 'area' => 'content', 'default' => true],
+            3 => ['locale' => 'de', 'key' => 'de', 'name' => 'Deutsch', 'id' => 3, 'area' => 'content'],
+        ],
+    ]);
+    // ...
+},
+```
+
+In a single app, no configuration is needed, as the content languages are the languages of the app. More details in the [Content Area](https://github.com/tobento-ch/app-language#content-area) documentation.
+
+**Block Editor Languages**
+
+The messages of the [mail channel](#mail-channel) are written using the block editor of the type (```blockEditorName```), which has its own languages. So make sure the block editor has the same languages as the type. For instance, in the ```app/config/block.php``` file, use the content languages for the ```mail``` editor and add an editor with the app languages for the users notification:
+
+```php
+use Tobento\App\Block\Editable;
+use Tobento\App\Block\EditorInterface;
+use Tobento\App\Block\Factory;
+use Tobento\App\Block\Mail\MailEditorFactory;
+use Tobento\App\Language\ContentLanguagesInterface;
+use Tobento\Service\Language\LanguagesInterface;
+
+'editors' => [
+    'mail' => static function (
+        MailEditorFactory $factory,
+        ContentLanguagesInterface $languages,
+    ): EditorInterface {
+        return $factory
+            ->withLanguages($languages)
+            ->addEditableBlocks(['text' => Editable\Text::class])
+            ->addBlockFactories(['text' => Factory\Text::class])
+            ->createEditor(name: 'mail');
+    },
+    
+    'mail-users' => static function (
+        MailEditorFactory $factory,
+        LanguagesInterface $languages,
+    ): EditorInterface {
+        return $factory
+            ->withLanguages($languages)
+            ->addEditableBlocks(['text' => Editable\Text::class])
+            ->addBlockFactories(['text' => Factory\Text::class])
+            ->createEditor(name: 'mail-users');
+    },
+],
+```
+
+Then set the block editor of the users notification type in the [notification config](#notification-config):
+
+```php
+new Type\UsersNotification(
+    channels: $channels,
+    blockEditorName: 'mail-users',
+    languages: LanguagesInterface::class,
+),
 ```
 
 # Credits
