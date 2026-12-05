@@ -45,6 +45,7 @@ use Tobento\App\Notification\User\UserRepositoryRecipientAdapter;
 use Tobento\App\User\UserRepositoryInterface;
 use Tobento\Service\Acl\AclInterface;
 use Tobento\Service\Dater\Dater;
+use Tobento\Service\Language\LanguagesInterface;
 use Tobento\Service\Notifier\Notification;
 use Tobento\Service\Notifier\NotificationInterface;
 use Tobento\Service\Notifier\NotifierInterface;
@@ -67,6 +68,10 @@ class UsersNotification implements NotificationTypeInterface, ReportAwareInterfa
      * @param null|class-string $userRepository
      * @param bool $trackingOptions
      * @param string $blockEditorName
+     * @param class-string<LanguagesInterface> $languages
+     *        The languages the messages are written in, matching the locales of the users
+     *        of the user repository: LanguagesInterface if the users have the languages of
+     *        this app, ContentLanguagesInterface if they have the content languages.
      */
     public function __construct(
         protected ChannelsInterface $channels,
@@ -76,6 +81,7 @@ class UsersNotification implements NotificationTypeInterface, ReportAwareInterfa
         protected null|string $userRepository = null,
         protected bool $trackingOptions = true,
         protected string $blockEditorName = 'mail',
+        protected string $languages = LanguagesInterface::class,
     ) {
         if ((bool) preg_match('/^[a-z-]+$/u', $name) === false) {
             throw new \InvalidArgumentException(
@@ -199,6 +205,19 @@ class UsersNotification implements NotificationTypeInterface, ReportAwareInterfa
         }
         
         return $container->get($userRepositoryName);
+    }
+    
+    /**
+     * Returns the languages the notification is written and sent in,
+     * usually the languages of the recipients.
+     *
+     * @param ContainerInterface $container
+     * @param NotificationEntityInterface $entity
+     * @return LanguagesInterface
+     */
+    public function languages(ContainerInterface $container, NotificationEntityInterface $entity): LanguagesInterface
+    {
+        return $container->get($this->languages);
     }
     
     /**
