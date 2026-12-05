@@ -13,25 +13,16 @@ declare(strict_types=1);
  
 namespace Tobento\App\Notification\Action;
 
+use Psr\Container\ContainerInterface;
 use Psr\Http\Message\ResponseInterface;
 use Tobento\App\Http\Exception\NotFoundException;
 use Tobento\App\Notification\NotificationRepositoryInterface;
 use Tobento\App\Notification\NotificationTypesInterface;
-use Tobento\Service\Language\LanguagesInterface;
 use Tobento\Service\Requester\RequesterInterface;
 use Tobento\Service\Responser\ResponserInterface;
 
 class PreviewNotificationAction
 {
-    /**
-     * Create a new PreviewNotificationAction instance.
-     *
-     * @param LanguagesInterface $languages
-     */
-    public function __construct(
-        protected LanguagesInterface $languages,
-    ) {}
-    
     /**
      * Displays the notification preview page.
      *
@@ -40,6 +31,7 @@ class PreviewNotificationAction
      * @param NotificationTypesInterface $types
      * @param RequesterInterface $requester
      * @param ResponserInterface $responser
+     * @param ContainerInterface $container
      * @return ResponseInterface
      */
     public function __invoke(
@@ -48,6 +40,7 @@ class PreviewNotificationAction
         NotificationTypesInterface $types,
         RequesterInterface $requester,
         ResponserInterface $responser,
+        ContainerInterface $container,
     ): ResponseInterface {
         if (is_null($entity = $notificationRepository->findById($id))) {
             throw new NotFoundException();
@@ -63,12 +56,15 @@ class PreviewNotificationAction
             throw new NotFoundException();
         }
         
+        // The languages of the type, the notification is written in:
+        $languages = $type->languages(container: $container, entity: $entity);
+        
         $language = $requester->input()->get('language', '');
         
-        if ($this->languages->has($language)) {
-            $locale = $this->languages->get($language)->key();
+        if (is_string($language) && $languages->has($language)) {
+            $locale = $languages->get($language)->key();
         } else {
-            $locale = $this->languages->default()->key();
+            $locale = $languages->default()->key();
         }
         
         return $responser->render(
@@ -76,7 +72,7 @@ class PreviewNotificationAction
             data: [
                 'notification' => $entity,
                 'channels' => $type->channels(),
-                'languages' => $this->languages,
+                'languages' => $languages,
                 'locale' => $locale,
             ],
         );
