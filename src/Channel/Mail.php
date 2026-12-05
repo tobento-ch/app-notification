@@ -28,6 +28,7 @@ use Tobento\App\Crud\Field\FieldsInterface;
 use Tobento\App\Http\Exception\HttpException;
 use Tobento\App\Mail\TemplatedMessage;
 use Tobento\App\Notification\Block\MailBlock;
+use Tobento\App\Notification\Channel\Traits\ResolvesMessageLanguage;
 use Tobento\App\Notification\NotificationEntityInterface;
 use Tobento\Service\Notifier\NotificationInterface;
 use Tobento\App\Notification\NotificationTypeInterface;
@@ -51,6 +52,8 @@ use function Tobento\App\Translation\trans;
 
 class Mail implements ChannelInterface, MailMessageInterface
 {
+    use ResolvesMessageLanguage;
+    
     /**
      * Create a new instance.
      *
@@ -122,7 +125,9 @@ class Mail implements ChannelInterface, MailMessageInterface
             notification: $notification,
         );
         
-        $locale = $recipient->getLocale();
+        // The language the message is sent in, which may be a fallback language:
+        $language = $this->messageLanguage(recipient: $recipient, type: $type, entity: $entity, container: $container);
+        $locale = $language->key();
         
         $subject = (string)$entity->get(sprintf('data.%s.subject.%s', $this->name(), $locale));
         
