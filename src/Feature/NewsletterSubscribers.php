@@ -13,11 +13,15 @@ declare(strict_types=1);
  
 namespace Tobento\App\Notification\Feature;
 
+use Psr\Container\ContainerInterface;
 use Tobento\App\AppInterface;
 use Tobento\App\Boot;
 use Tobento\App\Crud\Boot\Crud;
+use Tobento\App\Language\ContentLanguagesInterface;
 use Tobento\App\Notification\Controller\NewsletterSubscriberCrudController;
 use Tobento\Service\Acl\AclInterface;
+use Tobento\Service\Autowire\Autowire;
+use Tobento\Service\Language\LanguagesInterface;
 use Tobento\Service\Menu\MenusInterface;
 use Tobento\Service\Routing\RouterInterface;
 use function Tobento\App\Translation\trans;
@@ -46,12 +50,14 @@ class NewsletterSubscribers extends Boot
      * @param string $menuLabel The menu label.
      * @param null|string $menuParent The menu parent or null if none.
      * @param bool $withAcl
+     * @param class-string<LanguagesInterface> $languages The languages of the subscribers, e.g. the "Preferred Language" options, resolved from the container.
      */
     public function __construct(
         protected null|string $menu = 'main',
         protected string $menuLabel = 'Newsletter Subscribers',
         protected null|string $menuParent = null,
         protected bool $withAcl = true,
+        protected string $languages = ContentLanguagesInterface::class,
     ) {}
 
     /**
@@ -79,6 +85,22 @@ class NewsletterSubscribers extends Boot
             ]);
         }
 
+        // The languages are resolved when the controller is created, not at boot,
+        // so changes to the languages by other boots are applied (e.g. by app-language-web).
+        // Autowire is used, as making the controller using the container would be detected
+        // as circular dependency while resolving it:
+        $languages = $this->languages;
+        
+        $app->set(
+            NewsletterSubscriberCrudController::class,
+            static function (ContainerInterface $container) use ($languages): object {
+                return new Autowire($container)->resolve(
+                    NewsletterSubscriberCrudController::class,
+                    ['languages' => $container->get($languages)],
+                );
+            }
+        );
+        
         // Routes:
         $crud->routeController(
             NewsletterSubscriberCrudController::class,
