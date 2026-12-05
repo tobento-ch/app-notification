@@ -30,11 +30,14 @@ use Tobento\App\Crud\Html\Message;
 use Tobento\App\Crud\Input\InputInterface;
 use Tobento\App\Http\Exception\HttpException;
 use Tobento\App\Http\Exception\NotFoundException;
+use Tobento\App\Notification\NotificationEntityInterface;
 use Tobento\App\Notification\NotificationRepositoryInterface;
+use Tobento\App\Notification\NotificationTypeInterface;
 use Tobento\App\Notification\NotificationTypesInterface;
 use Tobento\App\Notification\ReportAwareInterface;
 use Tobento\App\Notification\Tracking\ClickRepositoryInterface;
 use Tobento\App\Notification\Tracking\EventRepositoryInterface;
+use Tobento\Service\Language\LanguageInterface;
 use function Tobento\App\Translation\trans;
 
 class NotificationCrudController extends AbstractCrudController
@@ -154,9 +157,40 @@ class NotificationCrudController extends AbstractCrudController
             throw new NotFoundException();
         }
         
-        foreach($this->types->get($typeName)->configureFields($action) as $field) {
+        $type = $this->types->get($typeName);
+        
+        // The messages are written in the languages of the type:
+        if (in_array($action->name(), ['edit', 'update'])) {
+            $this->applyTypeLocales(action: $action, type: $type);
+        }
+        
+        foreach($type->configureFields($action) as $field) {
             yield $field;
         }
+    }
+    
+    /**
+     * Applies the languages of the type as the locales of the action,
+     * so the translatable fields, e.g. the messages, use them.
+     *
+     * @param ActionInterface $action
+     * @param NotificationTypeInterface $type
+     * @return void
+     */
+    protected function applyTypeLocales(ActionInterface $action, NotificationTypeInterface $type): void
+    {
+        $entity = $this->repository()->findById($action->entity()->id());
+        
+        if (! $entity instanceof NotificationEntityInterface) {
+            return;
+        }
+        
+        // The default language first, as the first one is used as the locale:
+        $languages = $type->languages(container: $action->container(), entity: $entity)->sort(
+            fn(LanguageInterface $a, LanguageInterface $b): int => $b->default() <=> $a->default()
+        );
+        
+        $action->locales($languages->column('name', 'key'));
     }
     
     /**
