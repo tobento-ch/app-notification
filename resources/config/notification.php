@@ -10,6 +10,7 @@
  */
 
 use Psr\Container\ContainerInterface;
+use Tobento\App\Language\ContentLanguagesInterface;
 use Tobento\App\Notification\Channel;
 use Tobento\App\Notification\Feature;
 use Tobento\App\Notification\Newsletter;
@@ -21,6 +22,7 @@ use Tobento\App\Notification\NotificationStorageRepository;
 use Tobento\App\Notification\NotificationTypes;
 use Tobento\App\Notification\NotificationTypesInterface;
 use Tobento\Service\Database\DatabasesInterface;
+use Tobento\Service\Language\LanguagesInterface;
 use function Tobento\App\Translation\{trans};
 
 return [
@@ -37,20 +39,98 @@ return [
     */
     
     'features' => [
-        new Feature\Notifications(),
-        
-        new Feature\NewsletterSubscribers(),
-        
-        new Feature\SubscribeNewsletter(
-            supportedChannels: ['email', 'smartphone'],
-            channelVerification: false,
+        new Feature\Notifications(
+            // A menu name to show the notifications link or null if none.
+            menu: 'main',
+            menuLabel: 'Notifications',
+            // A menu parent name (e.g. 'system') or null if none.
+            menuParent: null,
+            
+            // If false, users have access to the notifications without any permissions.
+            withAcl: true,
         ),
         
-        new Feature\UnsubscribeNewsletter(),
+        new Feature\NewsletterSubscribers(
+            // A menu name to show the newsletter subscribers link or null if none.
+            menu: 'main',
+            menuLabel: 'Newsletter Subscribers',
+            // A menu parent name (e.g. 'system') or null if none.
+            menuParent: null,
+            
+            // If false, users have access to the subscribers without any permissions.
+            withAcl: true,
+            
+            // The languages of the subscribers, e.g. the "Preferred Language" options.
+            // By default the content languages, which are the languages of the frontend app
+            // if the content area is defined, see: https://github.com/tobento-ch/app-language#content-languages
+            languages: ContentLanguagesInterface::class,
+        ),
         
+        new Feature\SubscribeNewsletter(
+            // The view to render:
+            view: 'newsletter/subscribe',
+            
+            // A menu name to show the subscribe link or null if none.
+            menu: 'footer',
+            menuLabel: 'Newsletter',
+            // A menu parent name or null if none.
+            menuParent: null,
+            
+            // The messages and redirect route after subscribing:
+            successMessage: 'Thank you for subscribing to our newsletter - we are excited to have you with us!',
+            alreadySubscribedMessage: 'You have already subscribed to our newsletter.',
+            successRedirectRoute: 'home',
+            
+            // The status of new subscribers:
+            subscriberStatus: 'unconfirmed',
+            
+            // If true, routes are being localized.
+            localizeRoute: false,
+            
+            // The channels a visitor may subscribe with, 'email' and/or 'smartphone':
+            supportedChannels: ['email', 'smartphone'],
+            
+            // If true, the subscribed channels must be verified by a confirmation link:
+            channelVerification: false,
+            channelVerificationUrlExpiresInDays: 5,
+            // The status of subscribers after verifying their channels:
+            subscriberStatusForVerifiedChannels: 'active',
+            confirmSuccessMessage: 'Your newsletter subscription has been successfully confirmed.',
+            confirmFailedMessage: 'Newsletter subscription confirmation failed.',
+            
+            // If true, only the store route is registered, e.g. for a subscribe form in a block:
+            onlySubscribeStoreRoute: false,
+            
+            // If false, users have access to subscribe without any permissions.
+            withAcl: true,
+        ),
+        
+        new Feature\UnsubscribeNewsletter(
+            // The messages and redirect route after unsubscribing:
+            successMessage: 'Your newsletter subscription has been successfully cancelled.',
+            failedMessage: 'Your newsletter subscription has already been cancelled.',
+            redirectRoute: 'home',
+            
+            // If true, routes are being localized.
+            localizeRoute: false,
+        ),
+        
+        // Replaces the notifications sent by the app (e.g. the reset password notification of app-user)
+        // with the custom notifications managed by the notification types:
         Feature\ReplacesCustomNotifications::class,
         
-        new Feature\Tracking(),
+        new Feature\Tracking(
+            // The message and redirect route if a tracking link is expired or invalid:
+            failedMessage: 'The link you used is either expired or invalid, so you\'ve been redirected to this page.',
+            failedRedirectRoute: 'home',
+            
+            // If true, expired tracking tokens and other tracking token exceptions are logged:
+            logTrackingTokenExpiredException: true,
+            logTrackingTokenExceptions: true,
+            
+            // The uri prefix of the tracking routes:
+            routePrefix: 'nft',
+        ),
     ],
     
     /*
@@ -81,14 +161,23 @@ return [
                 new Type\NewsletterNotification(
                     channels: $channels->except('browser'), //->only('mail'),
                     topics: $topics,
+                    // The languages the messages are written in, usually the languages of the subscribers:
+                    languages: ContentLanguagesInterface::class,
                 ),
                 new Type\UsersNotification(
                     channels: $channels, //->only('mail'),
+                    // The languages the messages are written in, matching the locales of the users:
+                    // LanguagesInterface if the users have the languages of this app (default),
+                    // ContentLanguagesInterface if the users have the content languages, e.g. customers.
+                    languages: LanguagesInterface::class,
                 ),
                 new Type\ResetPasswordNotification(
                     channels: $channels->except('browser'), // ->only('mail')
                     supportedAppIds: ['root'],
-                    allowedExecutions: ['send', 'queue', 'skip']
+                    allowedExecutions: ['send', 'queue', 'skip'],
+                    // The languages the messages are written in, as a class or keyed by app id,
+                    // e.g. ['frontend' => ContentLanguagesInterface::class, 'backend' => LanguagesInterface::class]:
+                    languages: ContentLanguagesInterface::class,
                 ),
                 
                 /* 
@@ -99,6 +188,7 @@ return [
                 /*new Type\BrowserGuestNotification(
                     channels: $channels->only('browser'),
                     supportedApps: ['frontend' => 'Frontend'],
+                    languages: ContentLanguagesInterface::class,
                 ),*/
             );
         },
