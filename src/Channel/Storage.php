@@ -26,6 +26,7 @@ use Tobento\App\Crud\Field\FieldInterface;
 use Tobento\App\Crud\Field\FieldsInterface;
 use Tobento\App\Http\Exception\HttpException;
 use Tobento\App\Http\Exception\NotFoundException;
+use Tobento\App\Notification\Channel\Traits\ResolvesMessageLanguage;
 use Tobento\App\Notification\NotificationEntityInterface;
 use Tobento\Service\Notifier\NotificationInterface;
 use Tobento\App\Notification\NotificationTypeInterface;
@@ -43,6 +44,8 @@ use function Tobento\App\Translation\trans;
 
 class Storage implements ChannelInterface, StorageMessageInterface
 {
+    use ResolvesMessageLanguage;
+    
     /**
      * Create a new instance.
      *
@@ -110,7 +113,9 @@ class Storage implements ChannelInterface, StorageMessageInterface
             notification: $notification,
         );
         
-        $locale = $recipient->getLocale();
+        // The language the message is sent in, which may be a fallback language:
+        $language = $this->messageLanguage(recipient: $recipient, type: $type, entity: $entity, container: $container);
+        $locale = $language->key();
         
         $message = (string)$entity->get(sprintf('data.%s.message.%s', $this->name(), $locale));
         
